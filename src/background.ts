@@ -28,10 +28,12 @@ function escapeXml(text: string) {
 async function updateDefaultSuggestion(text = "") {
   const mention = parseMention(text);
   const provider = mention?.provider ?? (await getSelectedProvider());
-  const question = mention ? escapeXml(mention.question) : "%s";
+
+  let question = mention ? escapeXml(mention.question) : "%s";
+  if (question) question = `: ${question}`;
 
   chrome.omnibox.setDefaultSuggestion({
-    description: `Ask <match>${provider.name}</match>: ${question}`,
+    description: `Ask <match>${provider.name}</match>${question}`,
   });
 }
 
