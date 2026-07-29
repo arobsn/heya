@@ -57,7 +57,3 @@ export function getProvider(id: unknown): Provider {
   return PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0];
 }
 
-export async function getSelectedProvider(): Promise<Provider> {
-  const { provider } = await chrome.storage.sync.get("provider");
-  return getProvider(provider);
-}

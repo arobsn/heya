@@ -1,4 +1,5 @@
-import { getSelectedProvider, parseMention, PROVIDERS } from "./providers";
+import { getProvider, parseMention, PROVIDERS } from "./providers";
+import { completionsEnabled, defaultAssistant } from "./settings";
 
 function mentionSuggestions(text: string): chrome.omnibox.SuggestResult[] {
   const match = /^\s*@(\S*)$/.exec(text);
@@ -60,7 +61,7 @@ async function questionCompletions(text: string): Promise<chrome.omnibox.Suggest
 
 async function updateDefaultSuggestion(text = "") {
   const mention = parseMention(text);
-  const provider = mention?.provider ?? (await getSelectedProvider());
+  const provider = mention?.provider ?? getProvider(await defaultAssistant.get());
 
   chrome.omnibox.setDefaultSuggestion({ description: `Ask <match>${provider.name}</match>` });
 }
@@ -77,13 +78,15 @@ chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
     return;
   }
 
+  if (!(await completionsEnabled.get())) return;
+
   const completions = await questionCompletions(text);
   if (completions) suggest(completions);
 });
 
 chrome.omnibox.onInputEntered.addListener(async (text, disposition) => {
   const mention = parseMention(text);
-  const provider = mention?.provider ?? (await getSelectedProvider());
+  const provider = mention?.provider ?? getProvider(await defaultAssistant.get());
   const question = mention ? mention.question : text.trim();
   if (!question) return;
 
