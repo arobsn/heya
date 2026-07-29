@@ -34,6 +34,7 @@ export const PROVIDERS: Provider[] = [
 
 export interface Mention {
   provider: Provider;
+  alias: string;
   question: string;
 }
 
@@ -49,7 +50,7 @@ export function parseMention(text: string): Mention | null {
   const provider = PROVIDERS.find((p) => p.aliases.includes(alias));
   if (!provider) return null;
 
-  return { provider, question: match[2]?.trim() ?? "" };
+  return { provider, alias: match[1], question: match[2]?.trim() ?? "" };
 }
 
 export function getProvider(id: unknown): Provider {
