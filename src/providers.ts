@@ -19,16 +19,28 @@ export const PROVIDERS: Provider[] = [
     queryUrl: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}`,
   },
   {
+    id: "google",
+    name: "google",
+    aliases: ["google"],
+    queryUrl: (q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`,
+  },
+  {
     id: "perplexity",
     name: "Perplexity",
     aliases: ["pplx", "perplexity"],
     queryUrl: (q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`,
   },
   {
-    id: "gemini",
-    name: "Gemini",
-    aliases: ["gemini", "google"],
-    queryUrl: (q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`,
+    id: "grok",
+    name: "Grok",
+    aliases: ["grok"],
+    queryUrl: (q) => `https://grok.com/?q=${encodeURIComponent(q)}`,
+  },
+  {
+    id: "lumo",
+    name: "Lumo",
+    aliases: ["lumo", "proton"],
+    queryUrl: (q) => `https://lumo.proton.me/?q=${encodeURIComponent(q)}`,
   },
 ];
 
@@ -40,7 +52,7 @@ export interface Mention {
 
 /**
  * Parses a leading provider mention, e.g. "@claude how to center a div".
- * Returns null when the text doesn't start with a known alias.
+ * Returns null if the text doesn't start with a known alias.
  */
 export function parseMention(text: string): Mention | null {
   const match = /^@(\S+)(?:\s+(.*))?$/s.exec(text.trim());
@@ -53,7 +65,6 @@ export function parseMention(text: string): Mention | null {
   return { provider, alias: match[1], question: match[2]?.trim() ?? "" };
 }
 
-export function getProvider(id: unknown): Provider {
+export function getProvider(id: string): Provider {
   return PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0];
 }
-
