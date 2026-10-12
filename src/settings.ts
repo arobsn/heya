@@ -1,4 +1,4 @@
-import { PROVIDERS } from "./providers";
+import { ASSISTANTS } from "./assistants";
 
 /**
  * Reads a settings key once and serves it from memory afterwards, refreshing the
@@ -23,4 +23,4 @@ function entry<T>(key: string, defaultVal: T) {
 }
 
 export const completionsEnabled = entry("completions", true);
-export const defaultAssistant = entry("defaultAssistant", PROVIDERS[0].id);
+export const defaultAssistant = entry("defaultAssistant", ASSISTANTS[0].id);

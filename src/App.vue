@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { PROVIDERS } from "./providers";
+import { ASSISTANTS } from "./assistants";
 import { completionsEnabled, defaultAssistant } from "./settings";
 
-const selectedAssistant = ref(PROVIDERS[0].id);
+const selectedAssistant = ref(ASSISTANTS[0].id);
 const completions = ref(true);
 
 onMounted(async () => {
@@ -15,13 +15,13 @@ onMounted(async () => {
 <template>
   <main>
     <div class="field">
-      <label for="provider">Default assistant</label>
+      <label for="assistant">Default assistant</label>
       <select
-        id="provider"
+        id="assistant"
         v-model="selectedAssistant"
         @change="defaultAssistant.set(selectedAssistant)"
       >
-        <option v-for="p in PROVIDERS" :key="p.id" :value="p.id">
+        <option v-for="p in ASSISTANTS" :key="p.id" :value="p.id">
           {{ p.name }}
         </option>
       </select>

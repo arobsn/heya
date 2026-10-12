@@ -57,14 +57,14 @@ Built with Vue 3, TypeScript, and Vite. The layout:
 ```
 public/manifest.json   MV3 manifest (omnibox keyword, worker, popup)
 src/background.ts      Omnibox events: routing, suggestions, completions
-src/providers.ts       Assistant registry + @mention parsing
+src/assistants.ts      Assistant registry + @mention parsing
 src/settings.ts        chrome.storage.sync access with in-memory caching
 src/App.vue            Popup UI (default assistant, completions toggle)
 ```
 
 ### Adding an assistant
 
-One entry in `src/providers.ts`:
+One entry in `src/assistants.ts`:
 
 ```ts
 {

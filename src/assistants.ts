@@ -1,11 +1,11 @@
-export interface Provider {
+export interface Assistant {
   id: string;
   name: string;
   aliases: string[];
   queryUrl: (question: string) => string;
 }
 
-export const PROVIDERS: Provider[] = [
+export const ASSISTANTS: Assistant[] = [
   {
     id: "chatgpt",
     name: "ChatGPT",
@@ -45,13 +45,13 @@ export const PROVIDERS: Provider[] = [
 ];
 
 export interface Mention {
-  provider: Provider;
+  assistant: Assistant;
   alias: string;
   question: string;
 }
 
 /**
- * Parses a leading provider mention, e.g. "@claude how to center a div".
+ * Parses a leading assistant mention, e.g. "@claude how to center a div".
  * Returns null if the text doesn't start with a known alias.
  */
 export function parseMention(text: string): Mention | null {
@@ -59,12 +59,12 @@ export function parseMention(text: string): Mention | null {
   if (!match) return null;
 
   const alias = match[1].toLowerCase();
-  const provider = PROVIDERS.find((p) => p.aliases.includes(alias));
-  if (!provider) return null;
+  const assistant = ASSISTANTS.find((p) => p.aliases.includes(alias));
+  if (!assistant) return null;
 
-  return { provider, alias: match[1], question: match[2]?.trim() ?? "" };
+  return { assistant, alias: match[1], question: match[2]?.trim() ?? "" };
 }
 
-export function getProvider(id: string): Provider {
-  return PROVIDERS.find((p) => p.id === id) ?? PROVIDERS[0];
+export function getAssistant(id: string): Assistant {
+  return ASSISTANTS.find((p) => p.id === id) ?? ASSISTANTS[0];
 }
