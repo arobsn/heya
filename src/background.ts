@@ -203,12 +203,7 @@ function injectWhenReady(
   };
   const onRemoved = (id: number) => id === tabId && finish();
 
-  const giveUp = () => {
-    finish();
-    if (delivery.fallbackUrl) chrome.tabs.update(tabId, { url: delivery.fallbackUrl(question) });
-  };
-
-  const timer = setTimeout(giveUp, INJECT_WINDOW_MS);
+  const timer = setTimeout(finish, INJECT_WINDOW_MS);
   chrome.tabs.onUpdated.addListener(onUpdated);
   chrome.tabs.onRemoved.addListener(onRemoved);
 }

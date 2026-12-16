@@ -1,4 +1,4 @@
-import { getAssistant, withoutTyping } from "./assistants";
+import { getAssistant } from "./assistants";
 import {
   assistantOrigins,
   clearPendingQuestion,
@@ -55,14 +55,11 @@ async function main() {
   });
 
   const other = $<HTMLButtonElement>("other");
-  const fallback = withoutTyping(delivery, pending.question);
-  other.textContent = fallback.copy
-    ? `Copy question and open ${assistant.name}`
-    : `Open ${assistant.name} with a link instead`;
+  other.textContent = `Copy question and open ${assistant.name}`;
   other.addEventListener("click", async () => {
     await clearPendingQuestion(id);
-    if (fallback.copy) await navigator.clipboard.writeText(pending.question);
-    location.replace(fallback.url);
+    await navigator.clipboard.writeText(pending.question);
+    location.replace(delivery.url);
   });
 }
 

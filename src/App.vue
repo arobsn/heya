@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ASSISTANTS, getAssistant, withoutTyping, type Assistant } from "./assistants";
+import { ASSISTANTS, getAssistant, type Assistant } from "./assistants";
 import {
   assistantOrigins,
   clearAccessRequest,
@@ -26,12 +26,6 @@ const request = ref<AccessRequest>();
 const promptAssistant = computed(() =>
   request.value ? getAssistant(request.value.assistantId) : assistant.value,
 );
-const fallback = computed(() => {
-  const { delivery } = promptAssistant.value;
-  return request.value && delivery.kind === "inject"
-    ? withoutTyping(delivery, request.value.question)
-    : undefined;
-});
 
 async function refreshAssistantAccess() {
   hasAssistantAccess.value = await hasAccess(assistantOrigins(assistant.value));
@@ -80,11 +74,12 @@ function onAssistantChange() {
 
 async function openWithoutAccess() {
   const { question, disposition } = request.value!;
-  const { url, copy } = fallback.value!;
+  const { delivery } = promptAssistant.value;
+  if (delivery.kind !== "inject") return;
 
   await clearAccessRequest();
-  if (copy) await navigator.clipboard.writeText(question);
-  await openTab(url, disposition);
+  await navigator.clipboard.writeText(question);
+  await openTab(delivery.url, disposition);
   window.close();
 }
 
@@ -122,9 +117,7 @@ function onCompletionsChange() {
         <button class="primary" @click="allow(promptAssistant)">
           {{ request ? "Allow and ask" : "Allow" }}
         </button>
-        <button v-if="fallback" @click="openWithoutAccess">
-          {{ fallback.copy ? "Copy and open" : "Use a link instead" }}
-        </button>
+        <button v-if="request" @click="openWithoutAccess">Copy and open</button>
       </div>
       <p v-if="declined" role="status">
         <template v-if="request">

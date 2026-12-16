@@ -14,18 +14,6 @@ export interface InjectDelivery {
   url: string;
   composer: string;
   submit?: string;
-  /** Opened instead if the question couldn't be typed in, so it isn't lost. */
-  fallbackUrl?: (question: string) => string;
-}
-
-/**
- * How to ask without typing into the page: open the fallback link if there is
- * one, otherwise open the assistant with the question on the clipboard.
- */
-export function withoutTyping(delivery: InjectDelivery, question: string) {
-  return delivery.fallbackUrl
-    ? { url: delivery.fallbackUrl(question), copy: false }
-    : { url: delivery.url, copy: true };
 }
 
 export interface Assistant {
@@ -53,7 +41,6 @@ export const ASSISTANTS: Assistant[] = [
       kind: "inject",
       url: "https://claude.ai/new",
       composer: '.ProseMirror[contenteditable="true"]',
-      fallbackUrl: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}`,
     },
   },
   {
@@ -78,7 +65,6 @@ export const ASSISTANTS: Assistant[] = [
       url: "https://grok.com/",
       composer: '.ProseMirror[contenteditable="true"]',
       submit: 'button[data-testid="chat-submit"]',
-      fallbackUrl: (q) => `https://grok.com/?q=${encodeURIComponent(q)}`,
     },
   },
   {
