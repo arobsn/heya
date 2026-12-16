@@ -8,6 +8,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         popup: 'index.html',
+        grant: 'grant.html',
         background: 'src/background.ts',
       },
       output: {

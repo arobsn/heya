@@ -1,9 +1,18 @@
-import { getAssistant, parseMention, type Delivery } from "./assistants";
+import { getAssistant, parseMention, type Assistant, type Delivery } from "./assistants";
 import { deliverQuestion } from "./inject";
+import {
+  assistantOrigins,
+  clearAccessRequest,
+  COMPLETIONS_ORIGINS,
+  hasAccess,
+  loadAccessRequest,
+  saveAccessRequest,
+  type AskMessage,
+  type PendingQuestion,
+} from "./permissions";
 import { completionsEnabled, defaultAssistant } from "./settings";
 import { mentionSuggestions, questionCompletions } from "./suggestions";
-
-type Disposition = `${chrome.omnibox.OnInputEnteredDisposition}`;
+import { openTab, type Target } from "./tabs";
 
 async function updateDefaultSuggestion(text = "") {
   const mention = parseMention(text);
@@ -24,7 +33,7 @@ chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
     return;
   }
 
-  if (!(await completionsEnabled.get())) return;
+  if (!(await completionsEnabled.get()) || !(await hasAccess(COMPLETIONS_ORIGINS))) return;
 
   const completions = await questionCompletions(text);
   if (completions) suggest(completions);
@@ -36,32 +45,107 @@ chrome.omnibox.onInputEntered.addListener(async (text, disposition) => {
   const question = mention ? mention.question : text.trim();
   if (!question) return;
 
-  await ask(assistant.delivery, question, disposition);
+  await ask(assistant, question, disposition);
 });
 
-async function ask(
-  delivery: Delivery,
-  question: string,
-  disposition: Disposition,
-) {
+// The popup got site access for a waiting question: ask it now.
+chrome.permissions.onAdded.addListener(() => askWaitingQuestion());
+
+async function askWaitingQuestion() {
+  const request = await loadAccessRequest();
+  if (!request) return;
+
+  const assistant = getAssistant(request.assistantId);
+  if (!(await hasAccess(assistantOrigins(assistant)))) return;
+
+  await clearAccessRequest();
+  await ask(assistant, request.question, request.disposition);
+}
+
+// Sent by the grant page once access is allowed: ask in that same tab.
+chrome.runtime.onMessage.addListener((message: AskMessage, sender) => {
+  if (sender.id !== chrome.runtime.id || message?.type !== "ask") return;
+  if (sender.tab?.id === undefined) return;
+
+  ask(getAssistant(message.assistantId), message.question, { tabId: sender.tab.id });
+});
+
+async function ask(assistant: Assistant, question: string, target: Target) {
+  const { delivery } = assistant;
   if (delivery.kind === "url") {
-    await openTab(delivery.url(question), disposition);
+    await openTab(delivery.url(question), target);
     return;
   }
 
-  const tab = await openTab(delivery.url, disposition);
+  if (!(await hasAccess(assistantOrigins(assistant)))) {
+    await requestAccess(assistant, question, target);
+    return;
+  }
+
+  const tab = await openTab(delivery.url, target);
   if (tab?.id !== undefined) injectWhenReady(tab.id, question, delivery);
 }
 
-async function openTab(url: string, disposition: Disposition) {
-  switch (disposition) {
-    case "currentTab":
-      return chrome.tabs.update({ url });
-    case "newForegroundTab":
-      return chrome.tabs.create({ url });
-    case "newBackgroundTab":
-      return chrome.tabs.create({ url, active: false });
+/**
+ * Site access can only be requested from a click, which the omnibox isn't, so
+ * the popup asks for it. If the popup can't be opened (no focused window), a
+ * page does instead.
+ */
+async function requestAccess(assistant: Assistant, question: string, target: Target) {
+  if (typeof target === "string") {
+    await saveAccessRequest({
+      assistantId: assistant.id,
+      question,
+      disposition: target,
+      createdAt: Date.now(),
+    });
+    if (await openPopup()) return;
+    await clearAccessRequest();
   }
+
+  await openGrantPage(assistant, question, target);
+}
+
+/**
+ * Opens Heya's popup and checks it's really showing: `openPopup` can hang or
+ * resolve without showing anything, e.g. after Chrome's permission prompt
+ * closed the popup and took focus.
+ */
+async function openPopup(): Promise<boolean> {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  try {
+    await Promise.race([
+      chrome.action.openPopup(),
+      sleep(1000).then(() => Promise.reject(new Error("openPopup timed out"))),
+    ]);
+  } catch {
+    return false;
+  }
+
+  for (let i = 0; i < 10; i++) {
+    const popups = await chrome.runtime.getContexts({
+      contextTypes: [chrome.runtime.ContextType.POPUP],
+    });
+    if (popups.length > 0) return true;
+    await sleep(100);
+  }
+  return false;
+}
+
+/**
+ * Asks for site access in a tab, then asks the question in that same tab. The question waits in session storage, not in the URL,
+ * to keep it out of the browser history.
+ */
+async function openGrantPage(assistant: Assistant, question: string, target: Target) {
+  const id = crypto.randomUUID();
+  const pending: PendingQuestion = { assistantId: assistant.id, question };
+  await chrome.storage.session.set({ [`pending:${id}`]: pending });
+
+  // The page needs a click, so don't hide it in a background tab.
+  await openTab(
+    chrome.runtime.getURL(`grant.html#${id}`),
+    target === "newBackgroundTab" ? "newForegroundTab" : target,
+  );
 }
 
 const INJECT_WINDOW_MS = 30_000;

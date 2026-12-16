@@ -15,7 +15,7 @@
     "default_popup": "index.html"
   },
   "permissions": ["storage", "scripting"],
-  "host_permissions": [
+  "optional_host_permissions": [
     "https://suggestqueries.google.com/*",
     "https://claude.ai/*",
     "https://grok.com/*",

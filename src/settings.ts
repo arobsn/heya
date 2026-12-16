@@ -22,5 +22,6 @@ function entry<T>(key: string, defaultVal: T) {
   };
 }
 
-export const completionsEnabled = entry("completions", true);
+// Off until the popup checkbox grants access to Google's suggest endpoint
+export const completionsEnabled = entry("completions", false);
 export const defaultAssistant = entry("defaultAssistant", ASSISTANTS[0].id);
