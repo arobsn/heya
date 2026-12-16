@@ -20,7 +20,7 @@ export const ASSISTANTS: Assistant[] = [
   },
   {
     id: "google",
-    name: "google",
+    name: "Google",
     aliases: ["google"],
     queryUrl: (q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`,
   },

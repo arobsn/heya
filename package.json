@@ -1,5 +1,5 @@
 {
-  "name": "heyext",
+  "name": "heya",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,16 +9,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "vue": "^3.5.39"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
-    "@types/chrome": "^0.2.2",
-    "@types/node": "^24.13.2",
-    "@vitejs/plugin-vue": "^6.0.7",
+    "@types/chrome": "^0.2.9",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vue/tsconfig": "^0.9.1",
-    "typescript": "~6.0.2",
-    "vite": "^8.1.1",
-    "vitest": "^5.0.1",
-    "vue-tsc": "^3.3.5"
+    "typescript": "~6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
   }
 }

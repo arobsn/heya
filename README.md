@@ -1,4 +1,4 @@
-# 👋 Hey
+# 👋 Heya
 
 **Ask AI assistants straight from your browser's address bar.**
 
@@ -22,9 +22,7 @@ hey ⇥ @claude how do I center a div        → Claude, just this once
 | Perplexity | `@pplx`, `@perplexity` | perplexity.ai   |
 | Grok       | `@grok`                | grok.com        |
 | Lumo       | `@lumo`, `@proton`     | lumo.proton.me  |
-| Gemini     | `@gemini`, `@google`   | Google AI Mode¹ |
-
-¹ Gemini's app doesn't accept a question via URL, so this entry uses Google's Gemini-powered [AI Mode](https://www.google.com/search?udm=50&q=) instead.
+| Google     | `@google`              | Google AI Mode  |
 
 ## Usage
 
@@ -38,7 +36,7 @@ hey ⇥ @claude how do I center a div        → Claude, just this once
 
 ## Privacy
 
-Hey has no backend, no analytics, and no tracking. Everything runs locally in your browser:
+Heya has no backend, no analytics, and no tracking. Everything runs locally in your browser:
 
 - **Your questions** go to exactly one place: the assistant you send them to, as part of the URL that opens. Nothing is logged or sent anywhere else.
 - **Query completions**, while enabled, send what you've typed after `hey` to Google's suggest endpoint (`suggestqueries.google.com`) on each keystroke — the same endpoint Chrome's own address bar uses. `@mentions` are stripped first, so Google never sees which assistant you're targeting. Untick _"Suggest completions while typing"_ in the popup and this traffic stops entirely.
