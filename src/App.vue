@@ -14,8 +14,9 @@ import {
 import { askedOnce, completionsActive, completionsEnabled, defaultAssistant } from "./settings";
 import { openTab } from "./tabs";
 import { clearUnsent, loadUnsent } from "./unsent";
-import { useTypewriter } from "./typewriter";
+import { useOmniboxDemo } from "./typewriter";
 import AddressBar from "@/components/AddressBar.vue";
+import OmniboxDemo from "@/components/OmniboxDemo.vue";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -43,7 +44,7 @@ const demoExamples = computed(() => {
     "what's a good name for a cat",
   ];
 });
-const demoText = useTypewriter(demoExamples);
+const demo = useOmniboxDemo(demoExamples);
 /** The demo shows until the first question goes through `hey`. */
 const showDemo = ref(false);
 
@@ -198,6 +199,13 @@ function onCompletionsChange(enabled: boolean) {
         </section>
 
         <header v-else class="flex flex-col gap-2">
+          <!-- A demo, not an input: a click points back at the real address bar. -->
+          <OmniboxDemo
+            v-if="showDemo"
+            :state="demo"
+            :default-name="assistant.name"
+            @click="nudge"
+          />
           <p
             class="rounded-md px-1 text-xs leading-relaxed text-muted-foreground transition-colors"
             :class="nudged ? 'bg-highlight duration-0' : 'duration-700'"
@@ -205,12 +213,10 @@ function onCompletionsChange(enabled: boolean) {
             Type <strong class="font-semibold text-foreground">hey</strong> in the address bar, press
             <kbd
               class="rounded border border-b-2 px-1 py-px font-sans text-[0.6875rem] font-medium text-foreground"
-              >Tab</kbd
-            ><template v-if="showDemo">, and ask away:</template
+              >Space</kbd
+            ><template v-if="showDemo">, and ask away.</template
             ><template v-else>.</template>
           </p>
-          <!-- A demo, not an input: a click points back at the real address bar. -->
-          <AddressBar v-if="showDemo" :typing="demoText" @click="nudge" />
         </header>
 
         <section class="flex flex-col gap-2">

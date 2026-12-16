@@ -2,7 +2,7 @@
 
 **Ask AI assistants straight from your browser's address bar.**
 
-Type `hey`, press <kbd>Tab</kbd>, ask your question, and it forwards it to the selected AI assistant. No new tab ritual, no clicking around chat UIs.
+Type `hey`, press <kbd>Space</kbd>, ask your question, and it forwards it to the selected AI assistant. No new tab ritual, no clicking around chat UIs.
 
 ```
 hey ⇥ how do I center a div                → your default assistant

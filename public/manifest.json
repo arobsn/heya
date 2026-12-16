@@ -3,7 +3,7 @@
   "name": "Heya — Ask AI from your address bar",
   "short_name": "Hey",
   "version": "0.1.0",
-  "description": "Ask AI from the address bar: type \"hey\", press Tab, and type your question.",
+  "description": "Ask AI from the address bar: type \"hey\", press Space, and type your question.",
   "background": {
     "service_worker": "background.js",
     "type": "module"
