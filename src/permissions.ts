@@ -14,6 +14,16 @@ export function assistantOrigins(assistant: Assistant): string[] {
   return delivery.kind === "inject" ? [`${new URL(delivery.url).origin}/*`] : [];
 }
 
+/** Why Heya asks for access to `assistant`'s site: the same words wherever it asks. */
+export function accessExplanation(assistant: Assistant): string {
+  const { delivery } = assistant;
+  const site = delivery.kind === "inject" ? new URL(delivery.url).hostname : assistant.name;
+  return (
+    `${assistant.name} can't receive questions from a link, so Heya types them into ${site} ` +
+    "for you. It only does this in tabs it opens for your questions."
+  );
+}
+
 export function hasAccess(origins: string[]): Promise<boolean> {
   return origins.length === 0 ? Promise.resolve(true) : chrome.permissions.contains({ origins });
 }

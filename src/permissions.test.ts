@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import manifest from "../public/manifest.json";
-import { ASSISTANTS } from "./assistants";
-import { assistantOrigins, COMPLETIONS_ORIGINS } from "./permissions";
+import { ASSISTANTS, getAssistant } from "./assistants";
+import { accessExplanation, assistantOrigins, COMPLETIONS_ORIGINS } from "./permissions";
 
 describe("assistantOrigins", () => {
   it("should need no site access for assistants that read the question from the URL", () => {
@@ -28,5 +28,14 @@ describe("manifest", () => {
 
   it("should not require any site access at install", () => {
     expect(manifest).not.toHaveProperty("host_permissions");
+  });
+});
+
+describe("accessExplanation", () => {
+  it("should name the assistant and the site Heya types into", () => {
+    expect(accessExplanation(getAssistant("claude"))).toBe(
+      "Claude can't receive questions from a link, so Heya types them into claude.ai for you. " +
+        "It only does this in tabs it opens for your questions.",
+    );
   });
 });

@@ -6,14 +6,25 @@ import type { OmniboxDemoState } from "@/typewriter";
 
 /**
  * Chrome's address bar dropdown, drawn as close to the real one as fits the popup:
- * first `hey` typed as a search with the "Hey" chip offered, then Heya's keyword mode
- * with the question and the "Ask <assistant>" suggestion. A picture, not an input.
+ * `hey` typed as a search with the "Hey" chip offered, or Heya's keyword mode with
+ * the question and the "Ask <assistant>" suggestion. A picture, not an input: the
+ * first-run demo animates `state`, other screens pass a still one.
  */
-const props = defineProps<{
-  state: OmniboxDemoState;
-  /** Who gets asked when the question mentions no one. */
-  defaultName: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    state: OmniboxDemoState;
+    /** Who gets asked when the question mentions no one. */
+    defaultName: string;
+    /** Shows the suggestion under the input; off for a bar with nothing to ask. */
+    suggestion?: boolean;
+    /**
+     * A question already asked, not one being typed: it reads from its start, cut off
+     * at the end, with no caret and no fade, so it's easy to recognise.
+     */
+    still?: boolean;
+  }>(),
+  { suggestion: true, still: false },
+);
 
 /** Whom the question goes to, as the real suggestion says it. */
 const askName = computed(() => parseMention(props.state.text)?.assistant.name ?? props.defaultName);
@@ -25,7 +36,8 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
     wrapper so the shadow on the sides and top isn't clipped with it.
   -->
   <div
-    class="-mx-4 -mt-3 px-4 pt-4 [mask-image:linear-gradient(to_bottom,black_45%,transparent_95%)]"
+    class="-mx-4 -mt-3 px-4 pt-4"
+    :class="{ '[mask-image:linear-gradient(to_bottom,black_45%,transparent_95%)]': !still }"
     aria-hidden="true"
   >
     <div class="omnibox cursor-default overflow-hidden rounded-2xl pb-2 text-sm select-none">
@@ -48,8 +60,9 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
           </svg>
           <span class="shrink-0 text-(--omni-keyword)">Hey</span>
           <span class="-mx-1 h-4.5 w-px shrink-0 bg-(--omni-divider)" />
+          <span v-if="still && state.text" class="min-w-0 truncate">{{ state.text }}</span>
           <!-- Like the real bar, a long question scrolls so its end and the caret stay in view -->
-          <span class="flex min-w-0 items-center justify-end overflow-hidden">
+          <span v-else class="flex min-w-0 items-center justify-end overflow-hidden">
             <span class="shrink-0 whitespace-pre">{{ state.text }}</span>
             <span class="h-4.5 w-px shrink-0 bg-(--omni-fg)" :class="{ caret: state.idle }" />
           </span>
@@ -57,7 +70,10 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
       </div>
 
       <!-- The selected suggestion, with Chrome's blue bar at its edge -->
-      <div class="relative flex h-10 items-center gap-3 bg-(--omni-selected) pr-2 pl-4">
+      <div
+        v-if="suggestion"
+        class="relative flex h-10 items-center gap-3 bg-(--omni-selected) pr-2 pl-4"
+      >
         <span class="absolute inset-y-0 left-0 w-1 rounded-r-full bg-(--omni-accent)" />
         <Search class="size-3.5 shrink-0 text-(--omni-icon)" :stroke-width="2.25" />
         <p v-if="state.mode === 'search'" class="min-w-0 flex-1 truncate">

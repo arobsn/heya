@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { ASSISTANTS, getAssistant, type Assistant } from "./assistants";
 import {
+  accessExplanation,
   assistantOrigins,
   clearAccessRequest,
   type PendingQuestion,
@@ -11,18 +12,17 @@ import {
   requestAccess,
   type AccessRequest,
 } from "./permissions";
-import { askedOnce, completionsActive, completionsEnabled, defaultAssistant } from "./settings";
+import { completionsActive, completionsEnabled, defaultAssistant } from "./settings";
 import { openTab } from "./tabs";
 import { clearUnsent, loadUnsent } from "./unsent";
 import { useOmniboxDemo } from "./typewriter";
-import AddressBar from "@/components/AddressBar.vue";
 import AssistantIcon from "@/components/AssistantIcon.vue";
-import OmniboxDemo from "@/components/OmniboxDemo.vue";
+import Omnibox from "@/components/Omnibox.vue";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { RadioGroupItem } from "reka-ui";
-import { CheckIcon } from "@lucide/vue";
+import { CheckIcon, XIcon } from "@lucide/vue";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 
@@ -48,8 +48,6 @@ const demoExamples = computed(() => {
   ];
 });
 const demo = useOmniboxDemo(demoExamples);
-/** The demo shows until the first question goes through `hey`. */
-const showDemo = ref(false);
 
 /** Flashes the hint, for anyone who tried typing into the demo. */
 const nudged = ref(false);
@@ -95,14 +93,11 @@ async function refresh() {
 }
 
 onMounted(async () => {
-  let asked: boolean;
-  [request.value, selectedAssistant.value, asked] = await Promise.all([
+  [request.value, selectedAssistant.value] = await Promise.all([
     loadAccessRequest(),
     defaultAssistant.get(),
-    askedOnce.get(),
     loadUnsentForTab(),
   ]);
-  showDemo.value = !asked;
   await refresh();
   loaded.value = true;
   chrome.permissions.onAdded.addListener(refresh);
@@ -137,6 +132,13 @@ function onAssistantChange(id: string) {
   refreshAssistantAccess();
 }
 
+/** Drops the waiting question; the popup goes back to its usual view. */
+async function dismissRequest() {
+  request.value = undefined;
+  declined.value = false;
+  await clearAccessRequest();
+}
+
 async function openWithoutAccess() {
   const { question, disposition } = request.value!;
   const { delivery } = promptAssistant.value;
@@ -168,17 +170,35 @@ function onCompletionsChange(enabled: boolean) {
     <main v-if="loaded" class="flex w-80 flex-col gap-5 p-4">
       <!-- A question from the address bar, waiting for access: nothing else matters right now. -->
       <section v-if="request" class="flex flex-col gap-3">
-        <AddressBar :question="request.question" />
-        <h1 class="mt-1 text-[0.9375rem] leading-snug font-semibold text-balance">
-          Allow Heya to type into {{ promptAssistant.name }}?
-        </h1>
+        <Omnibox
+          :state="{ mode: 'keyword', text: request.question, idle: true }"
+          still
+          :default-name="promptAssistant.name"
+        />
+        <div class="mt-1 flex items-start gap-2">
+          <h1 class="flex-1 text-[0.9375rem] leading-snug font-semibold text-balance">
+            Allow Heya to type into {{ promptAssistant.name }}?
+          </h1>
+          <!-- No room for a third button in the row below, so dismissing is a close button. -->
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            class="-mt-0.5 -mr-1 text-muted-foreground"
+            aria-label="Dismiss"
+            title="Dismiss"
+            @click="dismissRequest"
+          >
+            <XIcon />
+          </Button>
+        </div>
         <p class="text-[0.8125rem] leading-relaxed text-muted-foreground">
-          {{ promptAssistant.name }} can't receive questions from a link, so Heya types them in for
-          you, only in tabs it opens for your questions. Chrome will ask you once.
+          {{ accessExplanation(promptAssistant) }}
         </p>
         <div class="flex gap-2">
-          <Button size="sm" @click="allow(promptAssistant)">Allow and ask</Button>
-          <Button size="sm" variant="ghost" @click="openWithoutAccess">Copy and open</Button>
+          <Button size="sm" class="flex-[1.5]" @click="allow(promptAssistant)">Allow and ask</Button>
+          <Button size="sm" variant="ghost" class="flex-1" @click="openWithoutAccess">
+            Copy and open
+          </Button>
         </div>
         <p v-if="declined" role="status" class="text-[0.8125rem] leading-relaxed text-destructive">
           Without access, Heya can't type into {{ promptAssistant.name }}.
@@ -194,17 +214,20 @@ function onCompletionsChange(enabled: boolean) {
             {{ getAssistant(unsent.assistantId).name }} wasn't ready for your question, maybe because
             it asked you to sign in first.
           </p>
-          <AddressBar :question="unsent.question" />
+          <Omnibox
+            :state="{ mode: 'keyword', text: unsent.question, idle: true }"
+            still
+            :default-name="getAssistant(unsent.assistantId).name"
+          />
           <div class="flex gap-2">
-            <Button size="sm" @click="copyUnsent">Copy question</Button>
-            <Button size="sm" variant="ghost" @click="dismissUnsent">Dismiss</Button>
+            <Button size="sm" class="flex-[1.5]" @click="copyUnsent">Copy question</Button>
+            <Button size="sm" variant="ghost" class="flex-1" @click="dismissUnsent">Dismiss</Button>
           </div>
         </section>
 
         <header v-else class="flex flex-col gap-2">
           <!-- A demo, not an input: a click points back at the real address bar. -->
-          <OmniboxDemo
-            v-if="showDemo"
+          <Omnibox
             :state="demo"
             :default-name="assistant.name"
             @click="nudge"
@@ -217,8 +240,7 @@ function onCompletionsChange(enabled: boolean) {
             <kbd
               class="rounded border border-b-2 px-1 py-px font-sans text-[0.6875rem] font-medium text-foreground"
               >Space</kbd
-            ><template v-if="showDemo">, and ask away.</template
-            ><template v-else>.</template>
+            >, and ask away.
           </p>
         </header>
 
@@ -254,11 +276,9 @@ function onCompletionsChange(enabled: boolean) {
             class="mt-1 flex flex-col gap-2.5 rounded-lg border border-dashed p-3"
           >
             <p class="text-[0.8125rem] leading-relaxed text-muted-foreground">
-              Heya types questions into
-              <span class="font-semibold text-foreground">{{ assistant.name }}</span> for you, only in
-              tabs it opens for them. Chrome will ask you once.
+              {{ accessExplanation(assistant) }}
             </p>
-            <Button size="sm" class="self-start" @click="allow(assistant)">
+            <Button size="sm" @click="allow(assistant)">
               Allow typing into {{ assistant.name }}
             </Button>
             <p v-if="declined" role="status" class="text-[0.8125rem] leading-relaxed text-destructive">
