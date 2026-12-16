@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAssistant, parseMention, ASSISTANTS } from "./assistants";
+import { getAssistant, parseMention, ASSISTANTS, type Delivery } from "./assistants";
 
 describe("parseMention", () => {
   it("should match when inserting @claude", () => {
@@ -74,15 +74,25 @@ describe("ASSISTANTS", () => {
     }
   });
 
-  it.each(ASSISTANTS.map((p) => [p.id, p]))(
-    "should encode the question into a valid %s URL",
-    (_, assistant) => {
-      const question = "c++ & rust? 100% #1 / a=b";
-      const url = new URL(assistant.queryUrl(question));
+  const byDelivery = <K extends Delivery["kind"]>(kind: K) =>
+    ASSISTANTS.flatMap((p) =>
+      p.delivery.kind === kind ? [[p.id, p.delivery as Extract<Delivery, { kind: K }>] as const] : [],
+    );
 
-      expect(url.protocol).toBe("https:");
-      expect(url.hash).toBe("");
-      expect(url.searchParams.get("q")).toBe(question);
-    },
-  );
+  it.each(byDelivery("url"))("should encode the question into a valid %s URL", (_, delivery) => {
+    const question = "c++ & rust? 100% #1 / a=b";
+    const url = new URL(delivery.url(question));
+
+    expect(url.protocol).toBe("https:");
+    expect(url.hash).toBe("");
+    expect(url.searchParams.get("q")).toBe(question);
+  });
+
+  it.each(byDelivery("inject"))("should open a plain https page for %s", (_, delivery) => {
+    const url = new URL(delivery.url);
+
+    expect(url.protocol).toBe("https:");
+    expect(url.search).toBe("");
+    expect(delivery.composer).not.toBe("");
+  });
 });

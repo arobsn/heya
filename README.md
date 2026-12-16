@@ -38,11 +38,11 @@ hey ⇥ @claude how do I center a div        → Claude, just this once
 
 Heya has no backend, no analytics, and no tracking. Everything runs locally in your browser:
 
-- **Your questions** go to exactly one place: the assistant you send them to, as part of the URL that opens. Nothing is logged or sent anywhere else.
+- **Your questions** go to exactly one place: the assistant you send them to. Most assistants receive them in the URL that opens; for Claude, Grok and Lumo, Heya opens the plain chat page and types the question into its message box. Nothing is logged or sent anywhere else.
 - **Query completions**, while enabled, send what you've typed after `hey` to Google's suggest endpoint (`suggestqueries.google.com`) on each keystroke — the same endpoint Chrome's own address bar uses. `@mentions` are stripped first, so Google never sees which assistant you're targeting. Untick _"Suggest completions while typing"_ in the popup and this traffic stops entirely.
 - **Your settings** (default assistant, completions toggle) are stored via `chrome.storage.sync`, which Chrome may sync across your signed-in devices. They never leave Google's browser sync.
 
-The extension requests only two permissions: `storage` for the settings above, and host access to `suggestqueries.google.com` for completions. It cannot read your browsing history, page content, or anything you type outside the `hey` keyword.
+The extension requests only what it needs: `storage` for the settings above, host access to `suggestqueries.google.com` for completions, and `scripting` with host access to `claude.ai`, `grok.com` and `lumo.proton.me` so it can type your question into those three sites. It only ever runs in a tab it just opened for your question. It cannot read your browsing history, other pages, or anything you type outside the `hey` keyword.
 
 ## Development
 
@@ -55,21 +55,33 @@ Built with Vue 3, TypeScript, and Vite. The layout:
 ```
 public/manifest.json   MV3 manifest (omnibox keyword, worker, popup)
 src/background.ts      Omnibox events: routing, suggestions, completions
-src/assistants.ts      Assistant registry + @mention parsing
+src/assistants.ts      Assistant registry (+ how each receives a question) + @mention parsing
+src/inject.ts          Types a question into an assistant's page, for those without a working ?q=
 src/settings.ts        chrome.storage.sync access with in-memory caching
 src/App.vue            Popup UI (default assistant, completions toggle)
 ```
 
 ### Adding an assistant
 
-One entry in `src/assistants.ts`:
+One entry in `src/assistants.ts`. If the assistant takes the question from its URL and sends it on its own:
 
 ```ts
 {
   id: "example",
   name: "Example",
   aliases: ["ex", "example"],
-  queryUrl: (q) => `https://example.ai/chat?q=${encodeURIComponent(q)}`,
+  delivery: viaUrl((q) => `https://example.ai/chat?q=${encodeURIComponent(q)}`),
+}
+```
+
+If it doesn't (no `?q=`, the parameter gets lost on a redirect, or it asks for confirmation), have Heya type the question in. Give a CSS selector for the message box and, optionally, for the send button (Enter is pressed otherwise), and add the site to `host_permissions` in `public/manifest.json`:
+
+```ts
+delivery: {
+  kind: "inject",
+  url: "https://example.ai/",
+  composer: 'textarea[aria-label="Message"]',
+  submit: 'button[aria-label="Send"]',
 }
 ```
 

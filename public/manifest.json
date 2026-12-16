@@ -14,6 +14,11 @@
   "action": {
     "default_popup": "index.html"
   },
-  "permissions": ["storage"],
-  "host_permissions": ["https://suggestqueries.google.com/*"]
+  "permissions": ["storage", "scripting"],
+  "host_permissions": [
+    "https://suggestqueries.google.com/*",
+    "https://claude.ai/*",
+    "https://grok.com/*",
+    "https://lumo.proton.me/*"
+  ]
 }

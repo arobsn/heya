@@ -1,46 +1,83 @@
+/**
+ * How a question reaches an assistant:
+ * - `url`: the assistant reads it from the URL (e.g. `?q=`) and sends it itself.
+ * - `inject`: open `url`, then type the question into the `composer` element and
+ *   press the `submit` button (or Enter). For assistants whose `?q=` is missing,
+ *   dropped on redirect, or stops at a confirmation step.
+ */
+export type Delivery =
+  | { kind: "url"; url: (question: string) => string }
+  | {
+      kind: "inject";
+      url: string;
+      composer: string;
+      submit?: string;
+      /** Opened instead if the question couldn't be typed in, so it isn't lost. */
+      fallbackUrl?: (question: string) => string;
+    };
+
 export interface Assistant {
   id: string;
   name: string;
   aliases: string[];
-  queryUrl: (question: string) => string;
+  delivery: Delivery;
 }
+
+const viaUrl = (url: (q: string) => string): Delivery => ({ kind: "url", url });
 
 export const ASSISTANTS: Assistant[] = [
   {
     id: "chatgpt",
     name: "ChatGPT",
     aliases: ["gpt", "chatgpt"],
-    queryUrl: (q) => `https://chatgpt.com/?q=${encodeURIComponent(q)}`,
+    delivery: viaUrl((q) => `https://chatgpt.com/?q=${encodeURIComponent(q)}`),
   },
   {
     id: "claude",
     name: "Claude",
     aliases: ["claude"],
-    queryUrl: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}`,
+    // ?q= prefills, but Claude holds it behind a "Use caution" warning
+    delivery: {
+      kind: "inject",
+      url: "https://claude.ai/new",
+      composer: '.ProseMirror[contenteditable="true"]',
+      fallbackUrl: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}`,
+    },
   },
   {
     id: "google",
     name: "Google",
     aliases: ["google"],
-    queryUrl: (q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`,
+    delivery: viaUrl((q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`),
   },
   {
     id: "perplexity",
     name: "Perplexity",
     aliases: ["pplx", "perplexity"],
-    queryUrl: (q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`,
+    delivery: viaUrl((q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`),
   },
   {
     id: "grok",
     name: "Grok",
     aliases: ["grok"],
-    queryUrl: (q) => `https://grok.com/?q=${encodeURIComponent(q)}`,
+    // ?q= prefills, but Grok asks "Send this message?" before sending
+    delivery: {
+      kind: "inject",
+      url: "https://grok.com/",
+      composer: '.ProseMirror[contenteditable="true"]',
+      submit: 'button[data-testid="chat-submit"]',
+      fallbackUrl: (q) => `https://grok.com/?q=${encodeURIComponent(q)}`,
+    },
   },
   {
     id: "lumo",
     name: "Lumo",
     aliases: ["lumo", "proton"],
-    queryUrl: (q) => `https://lumo.proton.me/?q=${encodeURIComponent(q)}`,
+    delivery: {
+      kind: "inject",
+      url: "https://lumo.proton.me/",
+      composer: ".composer",
+    },
   },
 ];
 
