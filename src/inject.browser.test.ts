@@ -182,6 +182,33 @@ describe("deliverQuestion", () => {
       expect(visible.value).toBe(QUESTION);
     });
 
+    it("should not send when the question couldn't be typed in", async () => {
+      const composer = mount("div", { class: "composer" });
+      composer.textContent = "Ask anything";
+      const sent = captureEnter(composer, () => composer.innerText);
+
+      const ok = await deliverQuestion(QUESTION, ".composer", null, TIMEOUT);
+
+      expect(ok).toBe(false);
+      expect(sent).toEqual([]);
+      expect((window as HeyaWindow).__heya).toBeUndefined();
+    });
+
+    it("should send a multi-line question to a rich editor once", async () => {
+      const host = mount("div");
+      const view = new EditorView(host, { state: EditorState.create({ schema }) });
+      const sent = captureEnter(host, () => view.state.doc.textContent);
+      const question = "first line\nsecond line";
+
+      const ok = await deliverQuestion(question, '.ProseMirror[contenteditable="true"]', null, TIMEOUT);
+
+      expect(ok).toBe(true);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toContain("second line");
+      expect(sent[0].match(/second line/g)).toHaveLength(1);
+      view.destroy();
+    });
+
     it("should give up when the composer never shows up, and allow a retry", async () => {
       const started = performance.now();
 

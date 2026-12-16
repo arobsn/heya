@@ -4,6 +4,7 @@ import { ASSISTANTS, getAssistant, type Assistant } from "./assistants";
 import {
   assistantOrigins,
   clearAccessRequest,
+  type PendingQuestion,
   COMPLETIONS_ORIGINS,
   hasAccess,
   loadAccessRequest,
@@ -12,6 +13,7 @@ import {
 } from "./permissions";
 import { completionsActive, completionsEnabled, defaultAssistant } from "./settings";
 import { openTab } from "./tabs";
+import { clearUnsent, loadUnsent } from "./unsent";
 
 const selectedAssistant = ref(ASSISTANTS[0].id);
 const completions = ref(false);
@@ -27,6 +29,27 @@ const promptAssistant = computed(() =>
   request.value ? getAssistant(request.value.assistantId) : assistant.value,
 );
 
+/** A question Heya couldn't type into the assistant open in the current tab. */
+const unsent = ref<PendingQuestion>();
+let tabId: number | undefined;
+
+async function loadUnsentForTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  tabId = tab?.id;
+  if (tabId !== undefined) unsent.value = await loadUnsent(tabId);
+}
+
+async function copyUnsent() {
+  await navigator.clipboard.writeText(unsent.value!.question);
+  await dismissUnsent();
+  window.close();
+}
+
+async function dismissUnsent() {
+  unsent.value = undefined;
+  await clearUnsent(tabId!);
+}
+
 async function refreshAssistantAccess() {
   hasAssistantAccess.value = await hasAccess(assistantOrigins(assistant.value));
 }
@@ -39,6 +62,7 @@ onMounted(async () => {
   [request.value, selectedAssistant.value] = await Promise.all([
     loadAccessRequest(),
     defaultAssistant.get(),
+    loadUnsentForTab(),
   ]);
   await refresh();
   chrome.permissions.onAdded.addListener(refresh);
@@ -98,6 +122,18 @@ function onCompletionsChange() {
 
 <template>
   <main>
+    <section v-if="unsent && !request" class="access">
+      <h1>Heya couldn't ask {{ getAssistant(unsent.assistantId).name }}</h1>
+      <p>
+        {{ getAssistant(unsent.assistantId).name }} wasn't ready for your question, maybe because
+        it asked you to sign in first.
+      </p>
+      <blockquote>{{ unsent.question }}</blockquote>
+      <div class="actions">
+        <button class="primary" @click="copyUnsent">Copy question</button>
+        <button @click="dismissUnsent">Dismiss</button>
+      </div>
+    </section>
     <div v-if="!request" class="field">
       <label for="assistant">Default assistant</label>
       <select id="assistant" v-model="selectedAssistant" @change="onAssistantChange">

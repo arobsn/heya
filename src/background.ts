@@ -18,6 +18,7 @@ import {
 import { completionsActive, defaultAssistant } from "./settings";
 import { mentionSuggestions, questionCompletions } from "./suggestions";
 import { openTab, type Target } from "./tabs";
+import { clearUnsent, saveUnsent } from "./unsent";
 
 /** The mentioned assistant, or the default one. */
 async function resolveAssistant(mention: Mention | null): Promise<Assistant> {
@@ -98,7 +99,7 @@ async function ask(assistant: Assistant, question: string, target: Target) {
   }
 
   const tab = await openTab(delivery.url, target);
-  if (tab?.id !== undefined) injectWhenReady(tab.id, question, delivery);
+  if (tab?.id !== undefined) injectWhenReady(tab.id, assistant, question, delivery);
 }
 
 /**
@@ -122,27 +123,22 @@ async function askForAccess(assistant: Assistant, question: string, target: Targ
 }
 
 /**
- * Opens Heya's popup and checks it's really showing: `openPopup` can hang or
- * resolve without showing anything, e.g. after Chrome's permission prompt
- * closed the popup and took focus.
+ * Opens Heya's popup and checks it's really showing. `openPopup`'s promise
+ * can't be trusted either way: it can hang, resolve without showing anything
+ * (e.g. after Chrome's permission prompt closed the popup and took focus), or
+ * show the popup late. So this waits for the popup itself, and gives up early
+ * only if `openPopup` fails outright.
  */
 async function openPopup(): Promise<boolean> {
-  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  try {
-    await Promise.race([
-      chrome.action.openPopup(),
-      sleep(1000).then(() => Promise.reject(new Error("openPopup timed out"))),
-    ]);
-  } catch {
-    return false;
-  }
+  let failed = false;
+  chrome.action.openPopup().catch(() => (failed = true));
 
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 20 && !failed; i++) {
     const popups = await chrome.runtime.getContexts({
       contextTypes: [chrome.runtime.ContextType.POPUP],
     });
     if (popups.length > 0) return true;
-    await sleep(100);
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
   return false;
 }
@@ -168,14 +164,18 @@ const COMPOSER_TIMEOUT_MS = 15_000;
 /**
  * Types the question into the assistant's page once it has loaded. Retries on
  * every load of the tab for a while, since assistants often redirect (guest
- * pages, sign-in) before showing a composer.
+ * pages, sign-in) before showing a composer. If it never gets typed in, the
+ * question is kept as unsent for the popup to offer.
  */
 function injectWhenReady(
   tabId: number,
+  assistant: Assistant,
   question: string,
   delivery: InjectDelivery,
 ) {
   const host = new URL(delivery.url).hostname;
+  /** The latest attempt, so the timeout doesn't report a question that's being sent. */
+  let attempting = Promise.resolve(false);
 
   const finish = () => {
     clearTimeout(timer);
@@ -191,19 +191,27 @@ function injectWhenReady(
         args: [question, delivery.composer, delivery.submit ?? null, COMPOSER_TIMEOUT_MS],
       });
       if (injection?.result) finish();
+      return !!injection?.result;
     } catch {
       // The page navigated away mid-attempt or isn't ours to script; the next load retries.
+      return false;
     }
   };
 
   const onUpdated = (id: number, info: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
     if (id !== tabId || info.status !== "complete") return;
     if (tab.url && new URL(tab.url).hostname !== host) return;
-    attempt();
+    attempting = attempt();
   };
   const onRemoved = (id: number) => id === tabId && finish();
 
-  const timer = setTimeout(finish, INJECT_WINDOW_MS);
+  const giveUp = async () => {
+    finish();
+    if (!(await attempting)) await saveUnsent(tabId, { assistantId: assistant.id, question });
+  };
+
+  clearUnsent(tabId);
+  const timer = setTimeout(giveUp, INJECT_WINDOW_MS);
   chrome.tabs.onUpdated.addListener(onUpdated);
   chrome.tabs.onRemoved.addListener(onRemoved);
 }

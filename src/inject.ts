@@ -54,6 +54,10 @@ export async function deliverQuestion(
 
   const isField = composer instanceof HTMLTextAreaElement || composer instanceof HTMLInputElement;
   const currentText = () => (isField ? composer.value : composer.innerText);
+  // Editors render line breaks their own way (paragraphs, <br>), so compare
+  // text with whitespace collapsed.
+  const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
+  const holdsQuestion = () => collapse(currentText()).includes(collapse(question)) || null;
 
   composer.focus();
   if (isField) {
@@ -68,7 +72,7 @@ export async function deliverQuestion(
     document.execCommand("insertText", false, question);
     // Some editors (Lexical, ...) render the inserted text a moment later:
     // pasting before then would type the question twice.
-    if (!(await waitFor(() => currentText().includes(question) || null, 500))) {
+    if (!(await waitFor(holdsQuestion, 500))) {
       const data = new DataTransfer();
       data.setData("text/plain", question);
       composer.dispatchEvent(
@@ -77,7 +81,9 @@ export async function deliverQuestion(
     }
   }
 
-  if (!(await waitFor(() => currentText().trim() || null, 1000))) {
+  // Don't send unless the question really is in there, not just a placeholder
+  // or an old draft.
+  if (!(await waitFor(holdsQuestion, 1000))) {
     w.__heya = undefined;
     return false;
   }
