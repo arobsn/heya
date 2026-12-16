@@ -11,9 +11,10 @@ import {
   requestAccess,
   type AccessRequest,
 } from "./permissions";
-import { completionsActive, completionsEnabled, defaultAssistant } from "./settings";
+import { askedOnce, completionsActive, completionsEnabled, defaultAssistant } from "./settings";
 import { openTab } from "./tabs";
 import { clearUnsent, loadUnsent } from "./unsent";
+import { useTypewriter } from "./typewriter";
 import AddressBar from "@/components/AddressBar.vue";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -25,8 +26,33 @@ const selectedAssistant = ref(ASSISTANTS[0].id);
 const completions = ref(false);
 const hasAssistantAccess = ref(true);
 const declined = ref(false);
+/**
+ * Nothing renders until storage and permissions load, so no control shows its default
+ * first and then jumps (the completions switch animating on, the radio moving).
+ */
+const loaded = ref(false);
 
 const assistant = computed(() => getAssistant(selectedAssistant.value));
+
+/** Example questions for the address bar demo: one for the default, one mentioning another. */
+const demoExamples = computed(() => {
+  const other = ASSISTANTS.find((a) => a.id !== selectedAssistant.value)!;
+  return [
+    "how do I center a div",
+    `@${other.aliases[0]} explain closures like I'm five`,
+    "what's a good name for a cat",
+  ];
+});
+const demoText = useTypewriter(demoExamples);
+/** The demo shows until the first question goes through `hey`. */
+const showDemo = ref(false);
+
+/** Flashes the hint, for anyone who tried typing into the demo. */
+const nudged = ref(false);
+function nudge() {
+  nudged.value = true;
+  setTimeout(() => (nudged.value = false), 150);
+}
 
 /** A question from the address bar that's waiting for site access. */
 const request = ref<AccessRequest>();
@@ -65,12 +91,16 @@ async function refresh() {
 }
 
 onMounted(async () => {
-  [request.value, selectedAssistant.value] = await Promise.all([
+  let asked: boolean;
+  [request.value, selectedAssistant.value, asked] = await Promise.all([
     loadAccessRequest(),
     defaultAssistant.get(),
+    askedOnce.get(),
     loadUnsentForTab(),
   ]);
+  showDemo.value = !asked;
   await refresh();
+  loaded.value = true;
   chrome.permissions.onAdded.addListener(refresh);
   chrome.permissions.onRemoved.addListener(refresh);
 });
@@ -131,7 +161,7 @@ function onCompletionsChange(enabled: boolean) {
 <template>
   <!-- Chrome caps popups at 600px tall; past that, scroll here rather than with Chrome's bar. -->
   <ScrollArea class="[&>[data-slot=scroll-area-viewport]]:max-h-[600px]">
-    <main class="flex w-80 flex-col gap-5 p-4">
+    <main v-if="loaded" class="flex w-80 flex-col gap-5 p-4">
       <!-- A question from the address bar, waiting for access: nothing else matters right now. -->
       <section v-if="request" class="flex flex-col gap-3">
         <AddressBar :question="request.question" />
@@ -168,15 +198,19 @@ function onCompletionsChange(enabled: boolean) {
         </section>
 
         <header v-else class="flex flex-col gap-2">
-          <AddressBar :placeholder="`Ask ${assistant.name}`" />
-          <p class="px-1 text-xs leading-relaxed text-muted-foreground">
-            Type <strong class="font-semibold text-foreground">hey</strong> in the address bar, then
-            press
+          <p
+            class="rounded-md px-1 text-xs leading-relaxed text-muted-foreground transition-colors"
+            :class="nudged ? 'bg-highlight duration-0' : 'duration-700'"
+          >
+            Type <strong class="font-semibold text-foreground">hey</strong> in the address bar, press
             <kbd
               class="rounded border border-b-2 px-1 py-px font-sans text-[0.6875rem] font-medium text-foreground"
               >Tab</kbd
-            >.
+            ><template v-if="showDemo">, and ask away:</template
+            ><template v-else>.</template>
           </p>
+          <!-- A demo, not an input: a click points back at the real address bar. -->
+          <AddressBar v-if="showDemo" :typing="demoText" @click="nudge" />
         </header>
 
         <section class="flex flex-col gap-2">
@@ -238,7 +272,6 @@ function onCompletionsChange(enabled: boolean) {
           <p class="px-1 text-xs leading-relaxed text-muted-foreground">
             Sends what you type after <strong class="font-semibold">hey</strong> to Google's
             suggestion service.
-            <template v-if="!completions">Chrome will ask for access to it.</template>
           </p>
         </section>
       </template>

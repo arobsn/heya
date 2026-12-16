@@ -5,9 +5,7 @@
  *   press the `submit` button (or Enter). For assistants whose `?q=` is missing,
  *   dropped on redirect, or stops at a confirmation step.
  */
-export type Delivery =
-  | { kind: "url"; url: (question: string) => string }
-  | InjectDelivery;
+export type Delivery = { kind: "url"; url: (question: string) => string } | InjectDelivery;
 
 export interface InjectDelivery {
   kind: "inject";
@@ -44,18 +42,6 @@ export const ASSISTANTS: Assistant[] = [
     },
   },
   {
-    id: "google",
-    name: "Google",
-    aliases: ["google"],
-    delivery: viaUrl((q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`),
-  },
-  {
-    id: "perplexity",
-    name: "Perplexity",
-    aliases: ["pplx", "perplexity"],
-    delivery: viaUrl((q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`),
-  },
-  {
     id: "grok",
     name: "Grok",
     aliases: ["grok"],
@@ -68,16 +54,6 @@ export const ASSISTANTS: Assistant[] = [
     },
   },
   {
-    id: "lumo",
-    name: "Lumo",
-    aliases: ["lumo", "proton"],
-    delivery: {
-      kind: "inject",
-      url: "https://lumo.proton.me/",
-      composer: ".composer",
-    },
-  },
-  {
     id: "gemini",
     name: "Gemini",
     aliases: ["gemini"],
@@ -86,6 +62,28 @@ export const ASSISTANTS: Assistant[] = [
       kind: "inject",
       url: "https://gemini.google.com/app",
       composer: '.ql-editor[contenteditable="true"]',
+    },
+  },
+  {
+    id: "google",
+    name: "Google",
+    aliases: ["google"],
+    delivery: viaUrl((q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`),
+  },
+  {
+    id: "perplexity",
+    name: "Perplexity",
+    aliases: ["pplx", "perplexity"],
+    delivery: viaUrl((q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`),
+  },
+  {
+    id: "lumo",
+    name: "Lumo",
+    aliases: ["lumo", "proton"],
+    delivery: {
+      kind: "inject",
+      url: "https://lumo.proton.me/",
+      composer: ".composer",
     },
   },
 ];

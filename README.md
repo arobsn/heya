@@ -18,12 +18,12 @@ hey ⇥ @claude how do I center a div        → Claude, just this once
 | Assistant  | Mention                | Opens             |
 | ---------- | ---------------------- | ----------------- |
 | ChatGPT    | `@gpt`, `@chatgpt`     | chatgpt.com       |
+| Gemini     | `@gemini`              | gemini.google.com |
+| Grok       | `@grok`                | grok.com          |
 | Claude     | `@claude`              | claude.ai         |
 | Perplexity | `@pplx`, `@perplexity` | perplexity.ai     |
-| Grok       | `@grok`                | grok.com          |
-| Lumo       | `@lumo`, `@proton`     | lumo.proton.me    |
-| Gemini     | `@gemini`              | gemini.google.com |
 | Google     | `@google`              | Google AI Mode    |
+| Lumo       | `@lumo`, `@proton`     | lumo.proton.me    |
 
 ## Usage
 

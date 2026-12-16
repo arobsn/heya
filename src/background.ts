@@ -15,7 +15,7 @@ import {
   savePendingQuestion,
   type AskMessage,
 } from "./permissions";
-import { completionsActive, defaultAssistant } from "./settings";
+import { askedOnce, completionsActive, defaultAssistant } from "./settings";
 import { mentionSuggestions, questionCompletions } from "./suggestions";
 import { openTab, type Target } from "./tabs";
 import { clearUnsent, saveUnsent } from "./unsent";
@@ -61,6 +61,7 @@ chrome.omnibox.onInputEntered.addListener(async (text, disposition) => {
   const question = mention ? mention.question : text.trim();
   if (!question) return;
 
+  if (!(await askedOnce.get())) askedOnce.set(true);
   await ask(assistant, question, disposition);
 });
 
