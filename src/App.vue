@@ -16,10 +16,13 @@ import { openTab } from "./tabs";
 import { clearUnsent, loadUnsent } from "./unsent";
 import { useOmniboxDemo } from "./typewriter";
 import AddressBar from "@/components/AddressBar.vue";
+import AssistantIcon from "@/components/AssistantIcon.vue";
 import OmniboxDemo from "@/components/OmniboxDemo.vue";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { RadioGroup } from "@/components/ui/radio-group";
+import { RadioGroupItem } from "reka-ui";
+import { CheckIcon } from "@lucide/vue";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 
@@ -229,20 +232,21 @@ function onCompletionsChange(enabled: boolean) {
             class="gap-px"
             @update:model-value="(id) => onAssistantChange(String(id))"
           >
-            <Label
+            <!-- Each row is the radio itself: the logo stands in for the dot. -->
+            <RadioGroupItem
               v-for="p in ASSISTANTS"
               :key="p.id"
-              :for="`assistant-${p.id}`"
-              class="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 font-normal transition-colors hover:bg-muted has-[[data-state=checked]]:bg-muted"
+              :value="p.id"
+              class="group flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=checked]:bg-muted data-[state=checked]:text-foreground"
             >
-              <RadioGroupItem :id="`assistant-${p.id}`" :value="p.id" />
-              <span
-                class="flex-1 text-sm"
-                :class="{ 'font-semibold': p.id === selectedAssistant }"
-                >{{ p.name }}</span
-              >
-              <span class="text-xs text-muted-foreground">@{{ p.aliases[0] }}</span>
-            </Label>
+              <AssistantIcon :id="p.id" :color="p.id === selectedAssistant" />
+              <span class="flex-1 text-sm text-foreground group-data-[state=checked]:font-semibold">{{
+                p.name
+              }}</span>
+              <!-- The default needs no @mention, so its aliases give way to a check. -->
+              <CheckIcon v-if="p.id === selectedAssistant" class="size-4" />
+              <span v-else class="text-xs">{{ p.aliases.map((a) => `@${a}`).join(" · ") }}</span>
+            </RadioGroupItem>
           </RadioGroup>
 
           <div
@@ -276,8 +280,7 @@ function onCompletionsChange(enabled: boolean) {
             />
           </div>
           <p class="px-1 text-xs leading-relaxed text-muted-foreground">
-            Sends what you type after <strong class="font-semibold">hey</strong> to Google's
-            suggestion service.
+            Finishes your question as you type, with suggestions from Google Search.
           </p>
         </section>
       </template>
