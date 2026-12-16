@@ -56,7 +56,7 @@ You can withdraw any of these from the extension's details page in `chrome://ext
 pnpm build    # type-check + production build into dist/
 ```
 
-Built with Vue 3, TypeScript, and Vite. The layout:
+Built with Vue 3, TypeScript, Vite, Tailwind and shadcn-vue. The layout:
 
 ```
 public/manifest.json   MV3 manifest (omnibox keyword, worker, popup)
@@ -67,7 +67,9 @@ src/permissions.ts     Which sites each feature needs, requested at runtime
 src/settings.ts        chrome.storage.sync access with in-memory caching
 src/App.vue            Popup UI (default assistant, completions toggle)
 src/tabs.ts            Opening pages per the omnibox disposition
-grant.html             Asks for site access in a tab, when the popup can't open
+src/Grant.vue          Asks for site access in a tab, when the popup can't open
+src/style.css          Theme tokens shared by the popup and the grant page
+src/components/        The address bar illustration, plus shadcn-vue components in ui/
 ```
 
 ### Adding an assistant

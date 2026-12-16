@@ -1,59 +1,110 @@
-@import './access.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/onest";
 
+/* Dark mode follows the system, as the popup always has. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+/*
+ * Ink and paper. The `hey` keyword chip takes the tonal blue of Chrome's own keyword
+ * chip, so the address bar illustration reads as the real thing.
+ */
+:root {
+  color-scheme: light dark;
+  --radius: 0.5rem;
+
+  --background: #ffffff;
+  --foreground: #1c1f2a;
+  --muted: #eef0f4;
+  --muted-foreground: #5b6072;
+  --border: #dadde5;
+  --input: #c9cdd8;
+  --ring: #1c1f2a;
+  --primary: #1c1f2a;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f4;
+  --secondary-foreground: #1c1f2a;
+  --accent: #eef0f4;
+  --accent-foreground: #1c1f2a;
+  --destructive: #c2410c;
+  --highlight: #d3e3fd;
+  --highlight-foreground: #041e49;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1f2a;
+    --foreground: #eceef3;
+    --muted: #272b38;
+    --muted-foreground: #9aa0b2;
+    --border: #343949;
+    --input: #4a5063;
+    --ring: #a8c7fa;
+    --primary: #eceef3;
+    --primary-foreground: #1c1f2a;
+    --secondary: #2c3140;
+    --secondary-foreground: #eceef3;
+    --accent: #2c3140;
+    --accent-foreground: #eceef3;
+    --destructive: #fb923c;
+    --highlight: #004a77;
+    --highlight-foreground: #c2e7ff;
+  }
+}
+
+@theme inline {
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "ss01";
+  }
+}
+
+/*
+ * Chrome injects `body { font-size: 75% }` into extension pages. It's unlayered,
+ * so it beats anything in Tailwind's layers: undo it out here.
+ */
 body {
-  margin: 0;
-  width: 320px;
-}
-
-main {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-}
-
-.field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-select {
-  flex: 1;
-  font: inherit;
-  padding: 4px 8px;
-}
-
-.hint {
-  margin: -6px 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  opacity: 0.7;
-}
-
-.access {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.access h1 {
-  margin: 0;
   font-size: 1rem;
 }
 
-.access p {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  opacity: 0.8;
+/* The caret in the address bar: the page's one bit of idle motion. */
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
 }
-
-.access blockquote {
-  margin: 0;
-  padding: 8px 10px;
+.caret {
+  animation: caret-blink 1.1s steps(1) infinite;
 }
-
-.actions button {
-  padding: 6px 12px;
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
 }

@@ -14,6 +14,12 @@ import {
 import { completionsActive, completionsEnabled, defaultAssistant } from "./settings";
 import { openTab } from "./tabs";
 import { clearUnsent, loadUnsent } from "./unsent";
+import AddressBar from "@/components/AddressBar.vue";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
 
 const selectedAssistant = ref(ASSISTANTS[0].id);
 const completions = ref(false);
@@ -90,9 +96,10 @@ function allow(target: Assistant) {
 
 // Access is asked for from the explanation shown below the select, not here,
 // so Chrome's prompt never comes out of nowhere.
-function onAssistantChange() {
+function onAssistantChange(id: string) {
+  selectedAssistant.value = id;
   declined.value = false;
-  defaultAssistant.set(selectedAssistant.value);
+  defaultAssistant.set(id);
   refreshAssistantAccess();
 }
 
@@ -108,8 +115,9 @@ async function openWithoutAccess() {
 }
 
 // Granting access fires `permissions.onAdded`, which refreshes the checkbox.
-function onCompletionsChange() {
-  completionsEnabled.set(completions.value);
+function onCompletionsChange(enabled: boolean) {
+  completions.value = enabled;
+  completionsEnabled.set(enabled);
   if (completions.value) {
     requestAccess(COMPLETIONS_ORIGINS).then((granted) => {
       if (!granted) completions.value = false;
@@ -121,58 +129,119 @@ function onCompletionsChange() {
 </script>
 
 <template>
-  <main>
-    <section v-if="unsent && !request" class="access">
-      <h1>Heya couldn't ask {{ getAssistant(unsent.assistantId).name }}</h1>
-      <p>
-        {{ getAssistant(unsent.assistantId).name }} wasn't ready for your question, maybe because
-        it asked you to sign in first.
-      </p>
-      <blockquote>{{ unsent.question }}</blockquote>
-      <div class="actions">
-        <button class="primary" @click="copyUnsent">Copy question</button>
-        <button @click="dismissUnsent">Dismiss</button>
-      </div>
-    </section>
-    <div v-if="!request" class="field">
-      <label for="assistant">Default assistant</label>
-      <select id="assistant" v-model="selectedAssistant" @change="onAssistantChange">
-        <option v-for="p in ASSISTANTS" :key="p.id" :value="p.id">
-          {{ p.name }}
-        </option>
-      </select>
-    </div>
-    <section v-if="request || !hasAssistantAccess" class="access">
-      <h1>Allow Heya to type into {{ promptAssistant.name }}?</h1>
-      <p>
-        {{ promptAssistant.name }} can't receive questions from a link, so Heya types them in for
-        you, only in tabs it opens for your questions. Chrome will ask you once.
-      </p>
-      <blockquote v-if="request">{{ request.question }}</blockquote>
-      <div class="actions">
-        <button class="primary" @click="allow(promptAssistant)">
-          {{ request ? "Allow and ask" : "Allow" }}
-        </button>
-        <button v-if="request" @click="openWithoutAccess">Copy and open</button>
-      </div>
-      <p v-if="declined" role="status">
-        <template v-if="request">
+  <!-- Chrome caps popups at 600px tall; past that, scroll here rather than with Chrome's bar. -->
+  <ScrollArea class="[&>[data-slot=scroll-area-viewport]]:max-h-[600px]">
+    <main class="flex w-80 flex-col gap-5 p-4">
+      <!-- A question from the address bar, waiting for access: nothing else matters right now. -->
+      <section v-if="request" class="flex flex-col gap-3">
+        <AddressBar :question="request.question" />
+        <h1 class="mt-1 text-[0.9375rem] leading-snug font-semibold text-balance">
+          Allow Heya to type into {{ promptAssistant.name }}?
+        </h1>
+        <p class="text-[0.8125rem] leading-relaxed text-muted-foreground">
+          {{ promptAssistant.name }} can't receive questions from a link, so Heya types them in for
+          you, only in tabs it opens for your questions. Chrome will ask you once.
+        </p>
+        <div class="flex gap-2">
+          <Button size="sm" @click="allow(promptAssistant)">Allow and ask</Button>
+          <Button size="sm" variant="ghost" @click="openWithoutAccess">Copy and open</Button>
+        </div>
+        <p v-if="declined" role="status" class="text-[0.8125rem] leading-relaxed text-destructive">
           Without access, Heya can't type into {{ promptAssistant.name }}.
-        </template>
-        <template v-else>
-          Without access, Heya will ask again the first time you ask {{ promptAssistant.name }}
-          something.
-        </template>
-      </p>
-    </section>
-    <template v-if="!request">
-      <label class="field">
-        <input type="checkbox" v-model="completions" @change="onCompletionsChange" />
-        Suggest completions while typing
-      </label>
-      <p v-if="!completions" class="hint">
-        Sends what you type to Google's suggestion service. Chrome will ask for access to it.
-      </p>
-    </template>
-  </main>
+        </p>
+      </section>
+
+      <template v-else>
+        <section v-if="unsent" class="flex flex-col gap-3 border-b pb-5">
+          <h1 class="text-[0.9375rem] leading-snug font-semibold">
+            Heya couldn't ask {{ getAssistant(unsent.assistantId).name }}
+          </h1>
+          <p class="text-[0.8125rem] leading-relaxed text-muted-foreground">
+            {{ getAssistant(unsent.assistantId).name }} wasn't ready for your question, maybe because
+            it asked you to sign in first.
+          </p>
+          <AddressBar :question="unsent.question" />
+          <div class="flex gap-2">
+            <Button size="sm" @click="copyUnsent">Copy question</Button>
+            <Button size="sm" variant="ghost" @click="dismissUnsent">Dismiss</Button>
+          </div>
+        </section>
+
+        <header v-else class="flex flex-col gap-2">
+          <AddressBar :placeholder="`Ask ${assistant.name}`" />
+          <p class="px-1 text-xs leading-relaxed text-muted-foreground">
+            Type <strong class="font-semibold text-foreground">hey</strong> in the address bar, then
+            press
+            <kbd
+              class="rounded border border-b-2 px-1 py-px font-sans text-[0.6875rem] font-medium text-foreground"
+              >Tab</kbd
+            >.
+          </p>
+        </header>
+
+        <section class="flex flex-col gap-2">
+          <h2 id="assistant-heading" class="px-1 text-[0.8125rem] font-semibold">
+            Default assistant
+          </h2>
+          <RadioGroup
+            :model-value="selectedAssistant"
+            aria-labelledby="assistant-heading"
+            class="gap-px"
+            @update:model-value="(id) => onAssistantChange(String(id))"
+          >
+            <Label
+              v-for="p in ASSISTANTS"
+              :key="p.id"
+              :for="`assistant-${p.id}`"
+              class="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 font-normal transition-colors hover:bg-muted has-[[data-state=checked]]:bg-muted"
+            >
+              <RadioGroupItem :id="`assistant-${p.id}`" :value="p.id" />
+              <span
+                class="flex-1 text-sm"
+                :class="{ 'font-semibold': p.id === selectedAssistant }"
+                >{{ p.name }}</span
+              >
+              <span class="text-xs text-muted-foreground">@{{ p.aliases[0] }}</span>
+            </Label>
+          </RadioGroup>
+
+          <div
+            v-if="!hasAssistantAccess"
+            class="mt-1 flex flex-col gap-2.5 rounded-lg border border-dashed p-3"
+          >
+            <p class="text-[0.8125rem] leading-relaxed text-muted-foreground">
+              Heya types questions into
+              <span class="font-semibold text-foreground">{{ assistant.name }}</span> for you, only in
+              tabs it opens for them. Chrome will ask you once.
+            </p>
+            <Button size="sm" class="self-start" @click="allow(assistant)">
+              Allow typing into {{ assistant.name }}
+            </Button>
+            <p v-if="declined" role="status" class="text-[0.8125rem] leading-relaxed text-destructive">
+              Without access, Heya will ask again the first time you ask {{ assistant.name }}
+              something.
+            </p>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-1.5 border-t pt-4">
+          <div class="flex items-center justify-between gap-3 px-1">
+            <Label for="completions" class="text-[0.8125rem] font-semibold">
+              Suggest completions while typing
+            </Label>
+            <Switch
+              id="completions"
+              :model-value="completions"
+              @update:model-value="onCompletionsChange"
+            />
+          </div>
+          <p class="px-1 text-xs leading-relaxed text-muted-foreground">
+            Sends what you type after <strong class="font-semibold">hey</strong> to Google's
+            suggestion service.
+            <template v-if="!completions">Chrome will ask for access to it.</template>
+          </p>
+        </section>
+      </template>
+    </main>
+  </ScrollArea>
 </template>
