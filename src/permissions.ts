@@ -20,13 +20,31 @@ export function hasAccess(origins: string[]): Promise<boolean> {
 
 /** Must be called from a user gesture (a click), before awaiting anything else. */
 export function requestAccess(origins: string[]): Promise<boolean> {
-  return origins.length === 0 ? Promise.resolve(true) : chrome.permissions.request({ origins });
+  return chrome.permissions.request({ origins });
+}
+
+async function getSession<T>(key: string): Promise<T | undefined> {
+  return (await chrome.storage.session.get(key))[key] as T | undefined;
 }
 
 /** A question waiting on the grant page, in `chrome.storage.session` under `pending:<id>`. */
 export interface PendingQuestion {
   assistantId: string;
   question: string;
+}
+
+const pendingKey = (id: string) => `pending:${id}`;
+
+export function savePendingQuestion(id: string, pending: PendingQuestion) {
+  return chrome.storage.session.set({ [pendingKey(id)]: pending });
+}
+
+export function loadPendingQuestion(id: string) {
+  return getSession<PendingQuestion>(pendingKey(id));
+}
+
+export function clearPendingQuestion(id: string) {
+  return chrome.storage.session.remove(pendingKey(id));
 }
 
 /** Sent by the grant page once access is allowed, to ask in that same tab. */
@@ -58,9 +76,7 @@ export function clearAccessRequest() {
 
 /** The waiting question, unless it's too old to still be wanted. */
 export async function loadAccessRequest(): Promise<AccessRequest | undefined> {
-  const request = (await chrome.storage.session.get(ACCESS_REQUEST_KEY))[ACCESS_REQUEST_KEY] as
-    | AccessRequest
-    | undefined;
+  const request = await getSession<AccessRequest>(ACCESS_REQUEST_KEY);
   if (request && Date.now() - request.createdAt < ACCESS_REQUEST_TTL_MS) return request;
 
   if (request) await clearAccessRequest();

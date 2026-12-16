@@ -7,14 +7,26 @@
  */
 export type Delivery =
   | { kind: "url"; url: (question: string) => string }
-  | {
-      kind: "inject";
-      url: string;
-      composer: string;
-      submit?: string;
-      /** Opened instead if the question couldn't be typed in, so it isn't lost. */
-      fallbackUrl?: (question: string) => string;
-    };
+  | InjectDelivery;
+
+export interface InjectDelivery {
+  kind: "inject";
+  url: string;
+  composer: string;
+  submit?: string;
+  /** Opened instead if the question couldn't be typed in, so it isn't lost. */
+  fallbackUrl?: (question: string) => string;
+}
+
+/**
+ * How to ask without typing into the page: open the fallback link if there is
+ * one, otherwise open the assistant with the question on the clipboard.
+ */
+export function withoutTyping(delivery: InjectDelivery, question: string) {
+  return delivery.fallbackUrl
+    ? { url: delivery.fallbackUrl(question), copy: false }
+    : { url: delivery.url, copy: true };
+}
 
 export interface Assistant {
   id: string;

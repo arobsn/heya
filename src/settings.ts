@@ -1,27 +1,30 @@
 import { ASSISTANTS } from "./assistants";
+import { COMPLETIONS_ORIGINS, hasAccess } from "./permissions";
 
 /**
- * Reads a settings key once and serves it from memory afterwards, refreshing the
- * cache when the key changes.
+ * A sync-storage setting. Reads the key once and serves it from memory
+ * afterwards, refreshing the cache when the key changes.
  */
-function getCached<T>(key: string, defaultVal: T) {
+function entry<T>(key: string, defaultVal: T) {
   let cached: Promise<T> | undefined;
 
   chrome.storage.sync.onChanged.addListener((changes) => {
     if (key in changes) cached = Promise.resolve(changes[key].newValue as T);
   });
 
-  return () =>
-    (cached ??= chrome.storage.sync.get(key).then((items) => (items[key] as T) || defaultVal));
-}
-
-function entry<T>(key: string, defaultVal: T) {
   return {
-    get: getCached<T>(key, defaultVal),
-    set: (value: unknown) => chrome.storage.sync.set({ [key]: value }),
+    key,
+    get: () =>
+      (cached ??= chrome.storage.sync.get(key).then((items) => (items[key] as T) || defaultVal)),
+    set: (value: T) => chrome.storage.sync.set({ [key]: value }),
   };
 }
 
 // Off until the popup checkbox grants access to Google's suggest endpoint
 export const completionsEnabled = entry("completions", false);
-export const defaultAssistant = entry("defaultAssistant", ASSISTANTS[0].id);
+export const defaultAssistant = entry<string>("defaultAssistant", ASSISTANTS[0].id);
+
+/** Completions are on only while the setting is on and Google's endpoint is allowed. */
+export async function completionsActive(): Promise<boolean> {
+  return (await completionsEnabled.get()) && (await hasAccess(COMPLETIONS_ORIGINS));
+}

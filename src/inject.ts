@@ -52,13 +52,11 @@ export async function deliverQuestion(
     return false;
   }
 
-  const currentText = () =>
-    composer instanceof HTMLTextAreaElement || composer instanceof HTMLInputElement
-      ? composer.value
-      : composer.innerText;
+  const isField = composer instanceof HTMLTextAreaElement || composer instanceof HTMLInputElement;
+  const currentText = () => (isField ? composer.value : composer.innerText);
 
   composer.focus();
-  if (composer instanceof HTMLTextAreaElement || composer instanceof HTMLInputElement) {
+  if (isField) {
     // Frameworks like React track `.value`; the native setter + an input event
     // is what makes them notice the change.
     const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(composer), "value")?.set;

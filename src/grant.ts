@@ -1,10 +1,12 @@
-import { getAssistant } from "./assistants";
+import { getAssistant, withoutTyping } from "./assistants";
 import {
   assistantOrigins,
+  clearPendingQuestion,
+  loadPendingQuestion,
   requestAccess,
   type AskMessage,
-  type PendingQuestion,
 } from "./permissions";
+import "./access.css";
 
 /**
  * Shown when a question goes to an assistant Heya isn't allowed to type into
@@ -14,8 +16,8 @@ import {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 async function main() {
-  const key = `pending:${location.hash.slice(1)}`;
-  const pending = (await chrome.storage.session.get(key))[key] as PendingQuestion | undefined;
+  const id = location.hash.slice(1);
+  const pending = await loadPendingQuestion(id);
 
   if (!pending) {
     $("title").textContent = "Nothing to ask";
@@ -47,24 +49,20 @@ async function main() {
       return;
     }
 
-    await chrome.storage.session.remove(key);
+    await clearPendingQuestion(id);
     const message: AskMessage = { type: "ask", ...pending };
     await chrome.runtime.sendMessage(message);
   });
 
   const other = $<HTMLButtonElement>("other");
-  const { fallbackUrl } = delivery;
-  other.textContent = fallbackUrl
-    ? `Open ${assistant.name} with a link instead`
-    : `Copy question and open ${assistant.name}`;
+  const fallback = withoutTyping(delivery, pending.question);
+  other.textContent = fallback.copy
+    ? `Copy question and open ${assistant.name}`
+    : `Open ${assistant.name} with a link instead`;
   other.addEventListener("click", async () => {
-    await chrome.storage.session.remove(key);
-    if (fallbackUrl) {
-      location.replace(fallbackUrl(pending.question));
-    } else {
-      await navigator.clipboard.writeText(pending.question);
-      location.replace(delivery.url);
-    }
+    await clearPendingQuestion(id);
+    if (fallback.copy) await navigator.clipboard.writeText(pending.question);
+    location.replace(fallback.url);
   });
 }
 

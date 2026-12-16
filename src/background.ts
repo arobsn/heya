@@ -1,31 +1,46 @@
-import { getAssistant, parseMention, type Assistant, type Delivery } from "./assistants";
+import {
+  getAssistant,
+  parseMention,
+  type Assistant,
+  type InjectDelivery,
+  type Mention,
+} from "./assistants";
 import { deliverQuestion } from "./inject";
 import {
   assistantOrigins,
   clearAccessRequest,
-  COMPLETIONS_ORIGINS,
   hasAccess,
   loadAccessRequest,
   saveAccessRequest,
+  savePendingQuestion,
   type AskMessage,
-  type PendingQuestion,
 } from "./permissions";
-import { completionsEnabled, defaultAssistant } from "./settings";
+import { completionsActive, defaultAssistant } from "./settings";
 import { mentionSuggestions, questionCompletions } from "./suggestions";
 import { openTab, type Target } from "./tabs";
 
-async function updateDefaultSuggestion(text = "") {
-  const mention = parseMention(text);
-  const assistant = mention?.assistant ?? getAssistant(await defaultAssistant.get());
+/** The mentioned assistant, or the default one. */
+async function resolveAssistant(mention: Mention | null): Promise<Assistant> {
+  return mention?.assistant ?? getAssistant(await defaultAssistant.get());
+}
 
-  chrome.omnibox.setDefaultSuggestion({ description: `Ask <match>${assistant.name}</match>` });
+let defaultSuggestionName: string | undefined;
+
+async function updateDefaultSuggestion(text = "") {
+  const { name } = await resolveAssistant(parseMention(text));
+  if (name === defaultSuggestionName) return;
+
+  defaultSuggestionName = name;
+  chrome.omnibox.setDefaultSuggestion({ description: `Ask <match>${name}</match>` });
 }
 
 updateDefaultSuggestion();
-chrome.storage.sync.onChanged.addListener(() => updateDefaultSuggestion());
+chrome.storage.sync.onChanged.addListener((changes) => {
+  if (defaultAssistant.key in changes) updateDefaultSuggestion();
+});
 
 chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
-  await updateDefaultSuggestion(text);
+  updateDefaultSuggestion(text);
 
   const mentions = mentionSuggestions(text);
   if (mentions.length > 0) {
@@ -33,7 +48,7 @@ chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
     return;
   }
 
-  if (!(await completionsEnabled.get()) || !(await hasAccess(COMPLETIONS_ORIGINS))) return;
+  if (!(await completionsActive())) return;
 
   const completions = await questionCompletions(text);
   if (completions) suggest(completions);
@@ -41,7 +56,7 @@ chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
 
 chrome.omnibox.onInputEntered.addListener(async (text, disposition) => {
   const mention = parseMention(text);
-  const assistant = mention?.assistant ?? getAssistant(await defaultAssistant.get());
+  const assistant = await resolveAssistant(mention);
   const question = mention ? mention.question : text.trim();
   if (!question) return;
 
@@ -78,7 +93,7 @@ async function ask(assistant: Assistant, question: string, target: Target) {
   }
 
   if (!(await hasAccess(assistantOrigins(assistant)))) {
-    await requestAccess(assistant, question, target);
+    await askForAccess(assistant, question, target);
     return;
   }
 
@@ -91,7 +106,7 @@ async function ask(assistant: Assistant, question: string, target: Target) {
  * the popup asks for it. If the popup can't be opened (no focused window), a
  * page does instead.
  */
-async function requestAccess(assistant: Assistant, question: string, target: Target) {
+async function askForAccess(assistant: Assistant, question: string, target: Target) {
   if (typeof target === "string") {
     await saveAccessRequest({
       assistantId: assistant.id,
@@ -138,8 +153,7 @@ async function openPopup(): Promise<boolean> {
  */
 async function openGrantPage(assistant: Assistant, question: string, target: Target) {
   const id = crypto.randomUUID();
-  const pending: PendingQuestion = { assistantId: assistant.id, question };
-  await chrome.storage.session.set({ [`pending:${id}`]: pending });
+  await savePendingQuestion(id, { assistantId: assistant.id, question });
 
   // The page needs a click, so don't hide it in a background tab.
   await openTab(
@@ -159,13 +173,11 @@ const COMPOSER_TIMEOUT_MS = 15_000;
 function injectWhenReady(
   tabId: number,
   question: string,
-  delivery: Extract<Delivery, { kind: "inject" }>,
+  delivery: InjectDelivery,
 ) {
   const host = new URL(delivery.url).hostname;
-  let finished = false;
 
   const finish = () => {
-    finished = true;
     clearTimeout(timer);
     chrome.tabs.onUpdated.removeListener(onUpdated);
     chrome.tabs.onRemoved.removeListener(onRemoved);
@@ -185,7 +197,7 @@ function injectWhenReady(
   };
 
   const onUpdated = (id: number, info: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
-    if (finished || id !== tabId || info.status !== "complete") return;
+    if (id !== tabId || info.status !== "complete") return;
     if (tab.url && new URL(tab.url).hostname !== host) return;
     attempt();
   };
