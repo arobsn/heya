@@ -3,6 +3,7 @@
   "name": "Heya — Ask AI from your address bar",
   "short_name": "Hey",
   "version": "0.1.0",
+  "homepage_url": "https://github.com/arobsn/heya",
   "description": "Ask AI from the address bar: type \"hey\", press Space, and type your question.",
   "background": {
     "service_worker": "background.js",

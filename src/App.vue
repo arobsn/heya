@@ -38,6 +38,9 @@ const loaded = ref(false);
 
 const assistant = computed(() => getAssistant(selectedAssistant.value));
 
+const version = chrome.runtime.getManifest().version;
+const REPO_URL = "https://github.com/arobsn/heya";
+
 /** Example questions for the address bar demo: one for the default, one mentioning another. */
 const demoExamples = computed(() => {
   const other = ASSISTANTS.find((a) => a.id !== selectedAssistant.value)!;
@@ -166,8 +169,8 @@ function onCompletionsChange(enabled: boolean) {
 
 <template>
   <!-- Chrome caps popups at 600px tall; past that, scroll here rather than with Chrome's bar. -->
-  <ScrollArea class="[&>[data-slot=scroll-area-viewport]]:max-h-[600px]">
-    <main v-if="loaded" class="flex w-80 flex-col gap-5 p-4">
+  <ScrollArea class="w-85 [&>[data-slot=scroll-area-viewport]]:max-h-[600px]">
+    <main v-if="loaded" class="flex flex-col gap-5 p-4">
       <!-- A question from the address bar, waiting for access: nothing else matters right now. -->
       <section v-if="request" class="flex flex-col gap-3">
         <Omnibox
@@ -206,7 +209,7 @@ function onCompletionsChange(enabled: boolean) {
       </section>
 
       <template v-else>
-        <section v-if="unsent" class="flex flex-col gap-3 border-b pb-5">
+        <section v-if="unsent" class="flex flex-col gap-3">
           <h1 class="text-[0.9375rem] leading-snug font-semibold">
             Heya couldn't ask {{ getAssistant(unsent.assistantId).name }}
           </h1>
@@ -288,7 +291,7 @@ function onCompletionsChange(enabled: boolean) {
           </div>
         </section>
 
-        <section class="flex flex-col gap-1.5 border-t pt-4">
+        <section class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-3 px-1">
             <Label for="completions" class="text-[0.8125rem] font-semibold">
               Suggest completions while typing
@@ -303,6 +306,24 @@ function onCompletionsChange(enabled: boolean) {
             Finishes your question as you type, with suggestions from Google Search.
           </p>
         </section>
+
+        <footer class="-mx-4 flex items-center justify-between gap-3 border-t px-5 pt-3 text-xs text-muted-foreground">
+          <span>Heya v{{ version }}</span>
+          <a
+            :href="REPO_URL"
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <!-- GitHub mark (Octicons, MIT): Lucide no longer ships brand logos. -->
+            <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5 fill-current">
+              <path
+                d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+              />
+            </svg>
+            Star on GitHub
+          </a>
+        </footer>
       </template>
     </main>
   </ScrollArea>
