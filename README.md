@@ -110,3 +110,7 @@ Then in Chrome:
 1. Open `chrome://extensions`
 2. Enable **Developer mode** (top right)
 3. **Load unpacked** → select the `dist/` folder
+
+## License
+
+[MIT](LICENSE)
