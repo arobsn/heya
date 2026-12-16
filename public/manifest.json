@@ -19,6 +19,7 @@
     "https://suggestqueries.google.com/*",
     "https://claude.ai/*",
     "https://grok.com/*",
-    "https://lumo.proton.me/*"
+    "https://lumo.proton.me/*",
+    "https://gemini.google.com/*"
   ]
 }

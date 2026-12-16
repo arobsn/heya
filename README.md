@@ -15,14 +15,15 @@ hey ⇥ @claude how do I center a div        → Claude, just this once
 
 ## Assistants
 
-| Assistant  | Mention                | Opens           |
-| ---------- | ---------------------- | --------------- |
-| ChatGPT    | `@gpt`, `@chatgpt`     | chatgpt.com     |
-| Claude     | `@claude`              | claude.ai       |
-| Perplexity | `@pplx`, `@perplexity` | perplexity.ai   |
-| Grok       | `@grok`                | grok.com        |
-| Lumo       | `@lumo`, `@proton`     | lumo.proton.me  |
-| Google     | `@google`              | Google AI Mode  |
+| Assistant  | Mention                | Opens             |
+| ---------- | ---------------------- | ----------------- |
+| ChatGPT    | `@gpt`, `@chatgpt`     | chatgpt.com       |
+| Claude     | `@claude`              | claude.ai         |
+| Perplexity | `@pplx`, `@perplexity` | perplexity.ai     |
+| Grok       | `@grok`                | grok.com          |
+| Lumo       | `@lumo`, `@proton`     | lumo.proton.me    |
+| Gemini     | `@gemini`              | gemini.google.com |
+| Google     | `@google`              | Google AI Mode    |
 
 ## Usage
 
@@ -38,14 +39,14 @@ hey ⇥ @claude how do I center a div        → Claude, just this once
 
 Heya has no backend, no analytics, and no tracking. Everything runs locally in your browser:
 
-- **Your questions** go to exactly one place: the assistant you send them to. Most assistants receive them in the URL that opens; for Claude, Grok and Lumo, Heya opens the plain chat page and types the question into its message box. Nothing is logged or sent anywhere else.
+- **Your questions** go to exactly one place: the assistant you send them to. ChatGPT, Perplexity and Google receive them in the URL that opens; for the others (Claude, Grok, Lumo and Gemini), Heya opens the plain chat page and types the question into its message box. Nothing is logged or sent anywhere else.
 - **Query completions**, while enabled, send what you've typed after `hey` to Google's suggest endpoint (`suggestqueries.google.com`) on each keystroke — the same endpoint Chrome's own address bar uses. `@mentions` are stripped first, so Google never sees which assistant you're targeting. They're off until you tick _"Suggest completions while typing"_ in the popup; unticking it stops this traffic entirely and gives the access back.
 - **Your settings** (default assistant, completions toggle) are stored via `chrome.storage.sync`, which Chrome may sync across your signed-in devices. They never leave Google's browser sync.
 
 At install, Heya asks for no access to any website: only `storage` for the settings above and `scripting` to type into assistants' pages. Site access is requested when you need it, one site at a time:
 
 - **Google's suggest endpoint**, when you turn completions on.
-- **claude.ai, grok.com, lumo.proton.me**, when you pick one of them as your default, or the first time you ask it a question (Heya's popup opens and asks). Heya only ever types into a tab it just opened for your question.
+- **The sites of the assistants Heya types into** (claude.ai, grok.com, lumo.proton.me, gemini.google.com), when you pick one of them as your default, or the first time you ask it a question (Heya's popup opens and asks). Heya only ever types into a tab it just opened for your question.
 
 You can withdraw any of these from the extension's details page in `chrome://extensions`. Heya cannot read your browsing history, other pages, or anything you type outside the `hey` keyword.
 

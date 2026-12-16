@@ -79,6 +79,17 @@ export const ASSISTANTS: Assistant[] = [
       composer: ".composer",
     },
   },
+  {
+    id: "gemini",
+    name: "Gemini",
+    aliases: ["gemini"],
+    // No ?q= support
+    delivery: {
+      kind: "inject",
+      url: "https://gemini.google.com/app",
+      composer: '.ql-editor[contenteditable="true"]',
+    },
+  },
 ];
 
 export interface Mention {

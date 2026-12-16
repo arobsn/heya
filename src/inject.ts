@@ -35,7 +35,12 @@ export async function deliverQuestion(
         clearTimeout(timer);
         resolve(result);
       };
-      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+      observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        characterData: true,
+      });
     });
 
   const composer = await waitFor(
@@ -63,7 +68,9 @@ export async function deliverQuestion(
     // Rich editors (ProseMirror, Lexical, ...) handle real editing commands.
     document.execCommand("selectAll");
     document.execCommand("insertText", false, question);
-    if (!currentText().includes(question)) {
+    // Some editors (Lexical, ...) render the inserted text a moment later:
+    // pasting before then would type the question twice.
+    if (!(await waitFor(() => currentText().includes(question) || null, 500))) {
       const data = new DataTransfer();
       data.setData("text/plain", question);
       composer.dispatchEvent(
@@ -72,7 +79,7 @@ export async function deliverQuestion(
     }
   }
 
-  if (!currentText().trim()) {
+  if (!(await waitFor(() => currentText().trim() || null, 1000))) {
     w.__heya = undefined;
     return false;
   }
