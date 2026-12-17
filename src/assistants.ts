@@ -71,12 +71,6 @@ export const ASSISTANTS: Assistant[] = [
     delivery: viaUrl((q) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(q)}`),
   },
   {
-    id: "perplexity",
-    name: "Perplexity",
-    aliases: ["pplx", "perplexity"],
-    delivery: viaUrl((q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`),
-  },
-  {
     id: "lumo",
     name: "Lumo",
     aliases: ["lumo", "proton"],
@@ -85,6 +79,12 @@ export const ASSISTANTS: Assistant[] = [
       url: "https://lumo.proton.me/",
       composer: ".composer",
     },
+  },
+  {
+    id: "perplexity",
+    name: "Perplexity",
+    aliases: ["pplx", "perplexity"],
+    delivery: viaUrl((q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`),
   },
 ];
 

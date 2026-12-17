@@ -6,7 +6,7 @@ import type { OmniboxDemoState } from "@/typewriter";
 
 /**
  * Chrome's address bar dropdown, drawn as close to the real one as fits the popup:
- * `hey` typed as a search with the "Hey" chip offered, or Heya's keyword mode with
+ * `hey` typed as a search, or Heya's keyword mode with
  * the question and the "Ask <assistant>" suggestion. A picture, not an input: the
  * first-run demo animates `state`, other screens pass a still one.
  */
@@ -37,7 +37,7 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
   -->
   <div
     class="-mx-4 -mt-3 px-4 pt-4"
-    :class="{ '[mask-image:linear-gradient(to_bottom,black_45%,transparent_95%)]': !still }"
+    :class="{ 'mask-[linear-gradient(to_bottom,black_45%,transparent_95%)]': !still }"
     aria-hidden="true"
   >
     <div class="omnibox cursor-default overflow-hidden rounded-2xl pb-2 text-sm select-none">
@@ -52,8 +52,20 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
           </span>
         </template>
         <template v-else>
-          <!-- Chrome shows the extension's own icon for its keyword -->
-          <img src="/favicon-16.svg" alt="" class="size-4 shrink-0" />
+          <!-- Chrome shows the extension's icon for its keyword in gray: favicon.svg redrawn in the bar's colors -->
+          <svg viewBox="0 0 128 128" class="size-4 shrink-0">
+            <rect y="10" width="128" height="118" rx="28" fill="var(--omni-logo)" />
+            <rect y="10" width="128" height="118" rx="28" fill="#000" fill-opacity="0.28" />
+            <rect width="128" height="118" rx="28" fill="var(--omni-logo)" />
+            <path
+              d="M33 48v21h62V48"
+              fill="none"
+              stroke="var(--omni-logo-glyph)"
+              stroke-width="14"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
           <span class="shrink-0 text-(--omni-keyword)">Hey</span>
           <span class="-mx-1 h-4.5 w-px shrink-0 bg-(--omni-divider)" />
           <span v-if="still && state.text" class="min-w-0 truncate">{{ state.text }}</span>
@@ -83,14 +95,6 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
             ><span class="mx-1.5">-</span>Hey</span
           >
         </p>
-        <!-- Chrome's "search with" chip, offered once the keyword is typed -->
-        <span
-          v-if="state.mode === 'search' && state.text === 'hey'"
-          class="flex shrink-0 items-center gap-1.5 rounded-lg border border-(--omni-chip-border) bg-(--omni-chip) px-2 py-0.5"
-        >
-          <img src="/favicon-16.svg" alt="" class="size-3.5" />
-          Hey
-        </span>
       </div>
     </div>
   </div>
@@ -107,8 +111,8 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
   --omni-divider: #a8c7fa;
   --omni-selected: #ececec;
   --omni-accent: #0b57d0;
-  --omni-chip: #f8fafd;
-  --omni-chip-border: #a8c7fa;
+  --omni-logo: #757575;
+  --omni-logo-glyph: #ffffff;
 
   font-family:
     system-ui,
@@ -134,8 +138,8 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
     --omni-divider: #4a6896;
     --omni-selected: #37393b;
     --omni-accent: #a8c7fa;
-    --omni-chip: #282a2c;
-    --omni-chip-border: #7cacf8;
+    --omni-logo: #9e9e9e;
+    --omni-logo-glyph: #282a2c;
 
     box-shadow:
       0 4px 16px rgb(0 0 0 / 0.3),
