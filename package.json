@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "store:images": "node store/capture.ts"
   },
   "dependencies": {
     "@lucide/vue": "^1.92.0",

@@ -1,0 +1,9 @@
+@import "../src/style.css";
+@source "../src";
+@source ".";
+
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
