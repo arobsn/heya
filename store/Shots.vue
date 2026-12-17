@@ -44,7 +44,7 @@ const SCREENSHOTS: Record<string, Screenshot> = {
   },
   mentions: {
     title: "@mention any assistant",
-    subtitle: "ChatGPT, Claude, Gemini, Grok, Perplexity, Google AI Mode and Lumo.",
+    subtitle: "Send one question elsewhere, without changing your default.",
     text: "@g",
     ask: "ChatGPT",
     rows: mentionSuggestions("@g").map((s) => segments(s.description)),
