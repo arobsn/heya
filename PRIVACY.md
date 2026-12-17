@@ -8,7 +8,7 @@ Heya is a browser extension that sends questions from the address bar to an AI a
 
 Everything below happens in your browser. Nothing is sent to the developer.
 
-- **Your questions.** When you type `hey` and a question, Heya sends it only to the assistant you chose, by opening that assistant's site. ChatGPT, Perplexity and Google AI Mode receive the question in the page address. For Claude, Grok, Lumo and Gemini, Heya opens the chat page and types the question into its message box. From then on, the assistant's own privacy policy applies.
+- **Your questions.** When you type `hey` and a question, Heya sends it only to the assistant you chose, by opening that assistant's site. Some assistants receive the question in the page address. For the others, Heya opens the chat page and types the question into its message box. From then on, the assistant's own privacy policy applies.
 - **Completions (optional, off by default).** When you turn them on, what you type after `hey` is sent to Google's suggestion service (`suggestqueries.google.com`) as you type, to suggest how your question might end. This is the same service Chrome's address bar uses. `@mentions` are removed first, so Google doesn't learn which assistant you're asking. Turning completions off stops this completely. Google's privacy policy applies to these requests.
 - **Settings.** Your default assistant and whether completions are on are stored with `chrome.storage.sync`. If you're signed in to Chrome, Chrome may sync these settings across your devices.
 - **Questions waiting for access.** If Heya needs your permission for a site before it can send a question, it keeps that question in `chrome.storage.session` until you decide. This storage is cleared when the browser closes.
@@ -18,7 +18,7 @@ Everything below happens in your browser. Nothing is sent to the developer.
 Heya asks for no access to any website when you install it. It asks for access to a site only when a feature needs it, one site at a time:
 
 - Google's suggestion service, when you turn completions on.
-- claude.ai, grok.com, lumo.proton.me or gemini.google.com, when you pick that assistant as your default or first send it a question.
+- An assistant's site, if Heya needs to type your question into it, when you pick that assistant as your default or first send it a question.
 
 Heya only types into a tab it has just opened for your question. It can't read your browsing history, other pages, or anything you type outside the `hey` keyword. You can take back any access on the extension's details page at `chrome://extensions`.
 
