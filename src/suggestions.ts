@@ -30,7 +30,9 @@ export function escapeXml(text: string) {
 
 let completionCancellationToken: AbortController | undefined;
 
-export async function questionCompletions(text: string): Promise<chrome.omnibox.SuggestResult[] | null> {
+export async function questionCompletions(
+  text: string,
+): Promise<chrome.omnibox.SuggestResult[] | null> {
   const mention = parseMention(text);
   const question = (mention ? mention.question : text).trim().toLowerCase();
   if (!question) return [];

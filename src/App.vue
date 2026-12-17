@@ -169,7 +169,7 @@ function onCompletionsChange(enabled: boolean) {
 
 <template>
   <!-- Chrome caps popups at 600px tall; past that, scroll here rather than with Chrome's bar. -->
-  <ScrollArea class="w-85 [&>[data-slot=scroll-area-viewport]]:max-h-[600px]">
+  <ScrollArea class="w-85 *:data-[slot=scroll-area-viewport]:max-h-150">
     <main v-if="loaded" class="flex flex-col gap-5 p-4">
       <!-- A question from the address bar, waiting for access: nothing else matters right now. -->
       <section v-if="request" class="flex flex-col gap-3">
@@ -198,7 +198,9 @@ function onCompletionsChange(enabled: boolean) {
           {{ accessExplanation(promptAssistant) }}
         </p>
         <div class="flex gap-2">
-          <Button size="sm" class="flex-[1.5]" @click="allow(promptAssistant)">Allow and ask</Button>
+          <Button size="sm" class="flex-[1.5]" @click="allow(promptAssistant)"
+            >Allow and ask</Button
+          >
           <Button size="sm" variant="ghost" class="flex-1" @click="openWithoutAccess">
             Copy and open
           </Button>
@@ -214,8 +216,8 @@ function onCompletionsChange(enabled: boolean) {
             Heya couldn't ask {{ getAssistant(unsent.assistantId).name }}
           </h1>
           <p class="text-[0.8125rem] leading-relaxed text-muted-foreground">
-            {{ getAssistant(unsent.assistantId).name }} wasn't ready for your question, maybe because
-            it asked you to sign in first.
+            {{ getAssistant(unsent.assistantId).name }} wasn't ready for your question, maybe
+            because it asked you to sign in first.
           </p>
           <Omnibox
             :state="{ mode: 'keyword', text: unsent.question, idle: true }"
@@ -230,16 +232,13 @@ function onCompletionsChange(enabled: boolean) {
 
         <header v-else class="flex flex-col gap-2">
           <!-- A demo, not an input: a click points back at the real address bar. -->
-          <Omnibox
-            :state="demo"
-            :default-name="assistant.name"
-            @click="nudge"
-          />
+          <Omnibox :state="demo" :default-name="assistant.name" @click="nudge" />
           <p
             class="rounded-md px-1 text-xs leading-relaxed text-muted-foreground transition-colors"
             :class="nudged ? 'bg-highlight duration-0' : 'duration-700'"
           >
-            Type <strong class="font-semibold text-foreground">hey</strong> in the address bar, press
+            Type <strong class="font-semibold text-foreground">hey</strong> in the address bar,
+            press
             <kbd
               class="rounded border border-b-2 px-1 py-px font-sans text-[0.6875rem] font-medium text-foreground"
               >Space</kbd
@@ -262,12 +261,13 @@ function onCompletionsChange(enabled: boolean) {
               v-for="p in ASSISTANTS"
               :key="p.id"
               :value="p.id"
-              class="group flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-muted-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=checked]:bg-muted data-[state=checked]:text-foreground"
+              class="group flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=checked]:bg-muted data-[state=checked]:text-foreground"
             >
               <AssistantIcon :id="p.id" :color="p.id === selectedAssistant" />
-              <span class="flex-1 text-sm text-foreground group-data-[state=checked]:font-semibold">{{
-                p.name
-              }}</span>
+              <span
+                class="flex-1 text-sm text-foreground group-data-[state=checked]:font-semibold"
+                >{{ p.name }}</span
+              >
               <!-- The default needs no @mention, so its aliases give way to a check. -->
               <CheckIcon v-if="p.id === selectedAssistant" class="size-4" />
               <span v-else class="text-xs">{{ p.aliases.map((a) => `@${a}`).join(" · ") }}</span>
@@ -284,7 +284,11 @@ function onCompletionsChange(enabled: boolean) {
             <Button size="sm" @click="allow(assistant)">
               Allow typing into {{ assistant.name }}
             </Button>
-            <p v-if="declined" role="status" class="text-[0.8125rem] leading-relaxed text-destructive">
+            <p
+              v-if="declined"
+              role="status"
+              class="text-[0.8125rem] leading-relaxed text-destructive"
+            >
               Without access, Heya will ask again the first time you ask {{ assistant.name }}
               something.
             </p>
@@ -307,13 +311,15 @@ function onCompletionsChange(enabled: boolean) {
           </p>
         </section>
 
-        <footer class="-mx-4 flex items-center justify-between gap-3 border-t px-5 pt-3 text-xs text-muted-foreground">
+        <footer
+          class="-mx-4 flex items-center justify-between gap-3 border-t px-5 pt-3 text-xs text-muted-foreground"
+        >
           <span>Heya v{{ version }}</span>
           <a
             :href="REPO_URL"
             target="_blank"
             rel="noopener"
-            class="inline-flex items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            class="inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <!-- GitHub mark (Octicons, MIT): Lucide no longer ships brand logos. -->
             <svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5 fill-current">

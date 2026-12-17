@@ -99,7 +99,14 @@ export async function deliverQuestion(
   if (button) {
     button.click();
   } else {
-    const init = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
+    const init = {
+      key: "Enter",
+      code: "Enter",
+      keyCode: 13,
+      which: 13,
+      bubbles: true,
+      cancelable: true,
+    };
     composer.dispatchEvent(new KeyboardEvent("keydown", init));
     composer.dispatchEvent(new KeyboardEvent("keypress", init));
     composer.dispatchEvent(new KeyboardEvent("keyup", init));

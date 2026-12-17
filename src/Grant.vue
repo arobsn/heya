@@ -73,7 +73,10 @@ async function dismiss() {
 </script>
 
 <template>
-  <main v-if="loaded" class="mx-auto flex min-h-screen max-w-[30rem] flex-col justify-center px-6 py-16">
+  <main
+    v-if="loaded"
+    class="mx-auto flex min-h-screen max-w-[30rem] flex-col justify-center px-6 py-16"
+  >
     <template v-if="pending && assistant">
       <Omnibox
         :state="{ mode: 'keyword', text: pending.question, idle: true }"

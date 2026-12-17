@@ -76,7 +76,9 @@ describe("ASSISTANTS", () => {
 
   const byDelivery = <K extends Delivery["kind"]>(kind: K) =>
     ASSISTANTS.flatMap((p) =>
-      p.delivery.kind === kind ? [[p.id, p.delivery as Extract<Delivery, { kind: K }>] as const] : [],
+      p.delivery.kind === kind
+        ? [[p.id, p.delivery as Extract<Delivery, { kind: K }>] as const]
+        : [],
     );
 
   it.each(byDelivery("url"))("should encode the question into a valid %s URL", (_, delivery) => {

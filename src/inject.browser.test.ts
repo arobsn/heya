@@ -89,11 +89,21 @@ describe("deliverQuestion", () => {
     it("should replace a ProseMirror draft with the question and click send", async () => {
       const host = mount("div");
       const view = new EditorView(host, {
-        state: EditorState.create({ schema, doc: schema.node("doc", null, [schema.node("paragraph", null, [schema.text("old draft")])]) }),
+        state: EditorState.create({
+          schema,
+          doc: schema.node("doc", null, [
+            schema.node("paragraph", null, [schema.text("old draft")]),
+          ]),
+        }),
       });
       const { sent } = mountSubmit(() => view.state.doc.textContent);
 
-      const ok = await deliverQuestion(QUESTION, '.ProseMirror[contenteditable="true"]', "#send", TIMEOUT);
+      const ok = await deliverQuestion(
+        QUESTION,
+        '.ProseMirror[contenteditable="true"]',
+        "#send",
+        TIMEOUT,
+      );
 
       expect(ok).toBe(true);
       expect(sent).toEqual([QUESTION]);
@@ -102,7 +112,12 @@ describe("deliverQuestion", () => {
 
     it("should type the question into Lexical exactly once", async () => {
       const root = mount("div", { contenteditable: "true", class: "composer" });
-      const editor = createEditor({ namespace: "test", onError: (e) => { throw e; } });
+      const editor = createEditor({
+        namespace: "test",
+        onError: (e) => {
+          throw e;
+        },
+      });
       editor.setRootElement(root);
       const unregister = registerPlainText(editor);
       const read = () => editor.getEditorState().read(() => $getRoot().getTextContent());
@@ -121,7 +136,12 @@ describe("deliverQuestion", () => {
       const quill = new Quill(host);
       const sent = captureEnter(document.body, () => quill.getText().trim());
 
-      const ok = await deliverQuestion(QUESTION, '.ql-editor[contenteditable="true"]', null, TIMEOUT);
+      const ok = await deliverQuestion(
+        QUESTION,
+        '.ql-editor[contenteditable="true"]',
+        null,
+        TIMEOUT,
+      );
 
       expect(ok).toBe(true);
       expect(sent).toEqual([QUESTION]);
@@ -143,7 +163,9 @@ describe("deliverQuestion", () => {
     it("should wait for an aria-disabled send button to enable", async () => {
       const textarea = mount("textarea");
       const { button, sent } = mountSubmit(() => textarea.value, { "aria-disabled": "true" });
-      textarea.addEventListener("input", () => setTimeout(() => button.removeAttribute("aria-disabled"), 300));
+      textarea.addEventListener("input", () =>
+        setTimeout(() => button.removeAttribute("aria-disabled"), 300),
+      );
 
       const ok = await deliverQuestion(QUESTION, "textarea", "#send", TIMEOUT);
 
@@ -200,7 +222,12 @@ describe("deliverQuestion", () => {
       const sent = captureEnter(host, () => view.state.doc.textContent);
       const question = "first line\nsecond line";
 
-      const ok = await deliverQuestion(question, '.ProseMirror[contenteditable="true"]', null, TIMEOUT);
+      const ok = await deliverQuestion(
+        question,
+        '.ProseMirror[contenteditable="true"]',
+        null,
+        TIMEOUT,
+      );
 
       expect(ok).toBe(true);
       expect(sent).toHaveLength(1);
