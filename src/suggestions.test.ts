@@ -17,7 +17,7 @@ describe("mentionSuggestions", () => {
   });
 
   it("should suggest the first matching alias of each assistant", () => {
-    expect(mentionSuggestions("@p").map((s) => s.content)).toEqual(["@pplx ", "@proton "]);
+    expect(mentionSuggestions("@p").map((s) => s.content)).toEqual(["@proton ", "@pplx "]);
   });
 
   it("should match partial aliases case-insensitively", () => {
