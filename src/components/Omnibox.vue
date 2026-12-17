@@ -52,12 +52,8 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
           </span>
         </template>
         <template v-else>
-          <!-- Material's "extension" icon, which Chrome shows for extension keywords -->
-          <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-current text-(--omni-ext-icon)">
-            <path
-              d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"
-            />
-          </svg>
+          <!-- Chrome shows the extension's own icon for its keyword -->
+          <img src="/favicon-16.svg" alt="" class="size-4 shrink-0" />
           <span class="shrink-0 text-(--omni-keyword)">Hey</span>
           <span class="-mx-1 h-4.5 w-px shrink-0 bg-(--omni-divider)" />
           <span v-if="still && state.text" class="min-w-0 truncate">{{ state.text }}</span>
@@ -92,7 +88,7 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
           v-if="state.mode === 'search' && state.text === 'hey'"
           class="flex shrink-0 items-center gap-1.5 rounded-lg border border-(--omni-chip-border) bg-(--omni-chip) px-2 py-0.5"
         >
-          <Search class="size-3.5 text-(--omni-accent)" :stroke-width="2.25" />
+          <img src="/favicon-16.svg" alt="" class="size-3.5" />
           Hey
         </span>
       </div>
@@ -107,7 +103,6 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
   --omni-fg: #1f1f1f;
   --omni-muted: #474747;
   --omni-icon: #474747;
-  --omni-ext-icon: #5f6368;
   --omni-keyword: #0b57d0;
   --omni-divider: #a8c7fa;
   --omni-selected: #ececec;
@@ -135,7 +130,6 @@ const askName = computed(() => parseMention(props.state.text)?.assistant.name ??
     --omni-fg: #e3e3e3;
     --omni-muted: #c4c7c5;
     --omni-icon: #c4c7c5;
-    --omni-ext-icon: #9aa0a6;
     --omni-keyword: #a8c7fa;
     --omni-divider: #4a6896;
     --omni-selected: #37393b;
